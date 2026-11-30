@@ -206,6 +206,12 @@ const putRow = (item) => {
   const r = rowOf(item);
   auth.garage = [r].concat(auth.garage.filter((x) => x.id !== r.id));
 };
+// an edit keeps the car where it is in the list
+const swapRow = (item) => {
+  const r = rowOf(item), i = auth.garage.findIndex((x) => x.id === r.id);
+  if (i < 0) return putRow(item);
+  auth.garage = auth.garage.slice(); auth.garage[i] = r;
+};
 
 async function carGet(id) {
   const { item } = await call('GET', '/api/garage?id=' + id);
@@ -218,7 +224,7 @@ async function carAdd(body) {
 }
 async function carEdit(id, fields) {
   const { item } = await call('PUT', '/api/garage?id=' + id, fields);
-  putRow(item); refresh();
+  swapRow(item); refresh(); // the row is swapped in place: no reload of the list from the server
   return item;
 }
 // the showroom's team (owner only): people added by email work on the same cars, without the buy price

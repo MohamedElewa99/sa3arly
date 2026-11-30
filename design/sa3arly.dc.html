@@ -2220,7 +2220,11 @@ class Component extends DCLogic {
     if (!A) return;
     var p = A.takePending ? A.takePending() : null, wasOpen = !!this.state.login;
     if (this.state.login === 'newpass') return;      // back from the reset link: the new-password form stays open
-    if (this._goGarage) { this._goGarage = false; this.setState({ tour: null }); this.go('garage', 'f'); }
+    if (this._goGarage || /[?&]go=garage/.test(location.search)) {      // signing in can finish before or after mount
+      this._goGarage = false;
+      try { history.replaceState(null, '', '/'); } catch (e) { /* old browser */ }
+      this.setState({ tour: null }); this.go('garage', 'f');
+    }
     this.setState({ login: null, lg: {} });
     if (p && p.kind === 'save' && p.q) A.save(p.q).then(function () { self.flashMsg('دخلت، والتسعيرة اتحفظت'); }, function () { self.flashMsg('دخلت، بس التسعيرة ماتحفظتش'); });
     else if (p && p.kind === 'garage') { this.go('garage', 'f'); this.flashMsg('دخلت، دي عربياتك'); }

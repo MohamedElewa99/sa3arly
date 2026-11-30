@@ -57,39 +57,23 @@ body { font-family: 'Alexandria', sans-serif; -webkit-font-smoothing: antialiase
 }
 
 /* ───────── motion layer ─────────
-   Opening and closing anything (sheets, the menu, pages of a sheet) is a View Transition: the old view slides away
-   while the new one comes in, so nothing pops. Lists and tiles arrive one after the other, numbers count up, bars
-   grow, icons draw themselves. All of it is off for people who ask their phone for less motion. */
-@view-transition { navigation: none; }
-::view-transition-group(root) { animation-duration: .32s; }
-::view-transition-old(root), ::view-transition-new(root) { animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
-.vt [role="dialog"][aria-modal="true"]:not(.sheet) { view-transition-name: sa3-sheet; }
-.vt nav.sheet { view-transition-name: sa3-menu; }
-::view-transition-new(sa3-sheet) { animation: vtUp .42s cubic-bezier(.16, 1, .3, 1) both; }
-::view-transition-old(sa3-sheet) { animation: vtDown .28s cubic-bezier(.5, 0, .75, 0) both; }
-::view-transition-new(sa3-menu) { animation: vtFromSide .36s cubic-bezier(.16, 1, .3, 1) both; }
-::view-transition-old(sa3-menu) { animation: vtToSide .26s cubic-bezier(.5, 0, .75, 0) both; }
-::view-transition-group(sa3-sheet), ::view-transition-group(sa3-menu) { animation-duration: .4s; }
-@keyframes vtUp { from { transform: translateY(70px) scale(.98); opacity: 0; } }
-@keyframes vtDown { to { transform: translateY(90px) scale(.98); opacity: 0; } }
-@keyframes vtFromSide { from { transform: translateX(100%); } }
-@keyframes vtToSide { to { transform: translateX(100%); opacity: .4; } }
-/* the view transition already moves sheets: their own entrance would move them twice */
-.vt [role="dialog"].rise, .vt nav.sheet { animation: none; }
+   Everything here animates transform and opacity only, short, so it stays smooth on a phone. Off for reduced motion. */
+[role="dialog"].rise, nav.sheet { will-change: transform; }
 
 /* lists and tiles: one after the other */
-[role="dialog"] li, [data-scr="garage"] li, .stag > * { animation: fadeUp .42s cubic-bezier(.16, 1, .3, 1) both; }
-[role="dialog"] li:nth-child(2), [data-scr="garage"] li:nth-child(2), .stag > :nth-child(2) { animation-delay: .04s; }
-[role="dialog"] li:nth-child(3), [data-scr="garage"] li:nth-child(3), .stag > :nth-child(3) { animation-delay: .08s; }
-[role="dialog"] li:nth-child(4), [data-scr="garage"] li:nth-child(4), .stag > :nth-child(4) { animation-delay: .12s; }
-[role="dialog"] li:nth-child(5), [data-scr="garage"] li:nth-child(5), .stag > :nth-child(5) { animation-delay: .16s; }
-[role="dialog"] li:nth-child(6), [data-scr="garage"] li:nth-child(6), .stag > :nth-child(6) { animation-delay: .2s; }
-[role="dialog"] li:nth-child(7), [data-scr="garage"] li:nth-child(7), .stag > :nth-child(7) { animation-delay: .24s; }
-[role="dialog"] li:nth-child(8), [data-scr="garage"] li:nth-child(8), .stag > :nth-child(8) { animation-delay: .28s; }
-[role="dialog"] li:nth-child(n+9), [data-scr="garage"] li:nth-child(n+9), .stag > :nth-child(n+9) { animation-delay: .32s; }
+[role="dialog"] li, [data-scr="garage"] li, .stag > * { animation: liIn .24s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes liIn { from { opacity: 0; transform: translateY(6px); } }
+[role="dialog"] li:nth-child(2), [data-scr="garage"] li:nth-child(2), .stag > :nth-child(2) { animation-delay: .025s; }
+[role="dialog"] li:nth-child(3), [data-scr="garage"] li:nth-child(3), .stag > :nth-child(3) { animation-delay: .05s; }
+[role="dialog"] li:nth-child(4), [data-scr="garage"] li:nth-child(4), .stag > :nth-child(4) { animation-delay: .075s; }
+[role="dialog"] li:nth-child(5), [data-scr="garage"] li:nth-child(5), .stag > :nth-child(5) { animation-delay: .1s; }
+[role="dialog"] li:nth-child(6), [data-scr="garage"] li:nth-child(6), .stag > :nth-child(6) { animation-delay: .12s; }
+[role="dialog"] li:nth-child(7), [data-scr="garage"] li:nth-child(7), .stag > :nth-child(7) { animation-delay: .135s; }
+[role="dialog"] li:nth-child(8), [data-scr="garage"] li:nth-child(8), .stag > :nth-child(8) { animation-delay: .15s; }
+[role="dialog"] li:nth-child(n+9), [data-scr="garage"] li:nth-child(n+9), .stag > :nth-child(n+9) { animation-delay: .15s; }
 
 /* bars grow up from the floor, one after the other */
-.barY { transform-origin: bottom; animation: barUp .7s cubic-bezier(.2, .8, .2, 1) both; }
+.barY { transform-origin: bottom; animation: barUp .5s cubic-bezier(.2, .8, .2, 1) both; }
 :nth-child(2) > .barY { animation-delay: .03s; } :nth-child(3) > .barY { animation-delay: .06s; } :nth-child(4) > .barY { animation-delay: .09s; }
 :nth-child(5) > .barY { animation-delay: .12s; } :nth-child(6) > .barY { animation-delay: .15s; } :nth-child(7) > .barY { animation-delay: .18s; }
 :nth-child(8) > .barY { animation-delay: .21s; } :nth-child(9) > .barY { animation-delay: .24s; } :nth-child(10) > .barY { animation-delay: .27s; }
@@ -105,11 +89,11 @@ body { font-family: 'Alexandria', sans-serif; -webkit-font-smoothing: antialiase
 @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 
 /* the trade result: one red pulse so the eye lands on it */
-.glow { animation: fadeUp .42s cubic-bezier(.16, 1, .3, 1) both, glowOnce 1.6s ease-out .35s 1; }
+.glow { animation: liIn .24s cubic-bezier(.2, .8, .2, 1) both, glowOnce 1.2s ease-out .2s 1; }
 @keyframes glowOnce { 0% { box-shadow: 0 0 0 0 rgba(227, 35, 44, .45); } 100% { box-shadow: 0 0 0 16px rgba(227, 35, 44, 0); } }
 
 /* switches spring, segmented controls glide */
-[role="switch"] > span { transition: transform .42s cubic-bezier(.34, 1.56, .64, 1) !important; }
+[role="switch"] > span { transition: transform .3s cubic-bezier(.34, 1.4, .64, 1) !important; }
 [role="switch"] { transition: background-color .3s ease !important; }
 [role="radiogroup"] .press, [role="tablist"] .press { transition: background-color .28s ease, color .28s ease, transform .18s cubic-bezier(.2, .8, .2, 1) !important; }
 
