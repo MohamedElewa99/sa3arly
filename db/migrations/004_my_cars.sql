@@ -19,3 +19,18 @@ create table if not exists my_cars (
 );
 create index if not exists my_cars_user on my_cars (user_id, updated_at desc);
 alter table my_cars enable row level security;
+-- the showroom's team: the owner (user_id of the cars) adds people by email; they see and change the cars,
+-- never what the owner paid for them. Who added and who last changed each car is kept.
+alter table my_cars add column if not exists cost bigint;          -- what the owner paid
+alter table my_cars add column if not exists expenses bigint;      -- what he spent on it since (repairs, papers, transport)
+alter table my_cars add column if not exists added_by uuid;
+alter table my_cars add column if not exists edited_by uuid;
+create table if not exists team_members (
+  owner_id   uuid not null,
+  email      text not null,
+  member_id  uuid,                      -- filled the first time that person signs in
+  added_at   timestamptz not null default now(),
+  primary key (owner_id, email)
+);
+create unique index if not exists team_members_member on team_members (member_id) where member_id is not null;
+alter table team_members enable row level security;

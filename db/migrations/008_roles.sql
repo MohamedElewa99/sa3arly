@@ -18,7 +18,7 @@ begin
     end if;
   end loop;
   for t in select tablename from pg_tables where schemaname = 'public' loop
-    mine := t.tablename = any (array['profiles', 'saved_quotes', 'my_cars', 'phone_logins', 'vision_uses', 'visits', 'seen_users']);
+    mine := t.tablename = any (array['profiles', 'saved_quotes', 'my_cars', 'phone_logins', 'vision_uses', 'visits', 'seen_users', 'team_members']);
     execute format('drop policy if exists sa3_api on public.%I', t.tablename);
     execute format('drop policy if exists sa3_scraper on public.%I', t.tablename);
     if t.tablename = 'admins' then
@@ -38,7 +38,7 @@ begin
   for t in select s.relname as seq, c.relname as tab from pg_class s join pg_depend d on d.objid = s.oid and d.deptype in ('a', 'i')
            join pg_class c on c.oid = d.refobjid join pg_namespace n on n.oid = s.relnamespace
            where s.relkind = 'S' and n.nspname = 'public' loop
-    mine := t.tab = any (array['profiles', 'saved_quotes', 'my_cars', 'phone_logins', 'vision_uses', 'visits', 'seen_users']);
+    mine := t.tab = any (array['profiles', 'saved_quotes', 'my_cars', 'phone_logins', 'vision_uses', 'visits', 'seen_users', 'team_members']);
     execute format('grant usage, select on sequence public.%I to %I', t.seq, case when mine then 'sa3_api' else 'sa3_scraper' end);
   end loop;
 end $$;

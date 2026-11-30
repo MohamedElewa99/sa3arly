@@ -6,14 +6,14 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root, for the sa3arly package
 
 from sa3arly import garage  # noqa: E402
-from sa3arly.http_shared import connect, query, read_json, send, user_id  # noqa: E402
+from sa3arly.http_shared import connect, query, read_json, send, user_info  # noqa: E402
 
 
 def signed_in(h):
-    uid = user_id(h)
-    if not uid:
+    u = user_info(h)
+    if not u:
         send(h, 401, {"error": "sign in"})
-    return uid
+    return u
 
 
 def car_id(h):
@@ -24,36 +24,63 @@ def car_id(h):
         return None
 
 
+def owner_only(f: dict, sc: dict) -> dict:
+    """A team member never sets what the owner paid or spent."""
+    return f if sc["owner"] else {k: v for k, v in f.items() if k not in ("cost", "expenses")}
+
+
 class handler(BaseHTTPRequestHandler):
-    """عربياتي: GET (all, or ?id= with photos), POST (add), PUT ?id= (edit), DELETE ?id=. Each user sees only his own."""
+    """عربياتي of a showroom: GET (all, or ?id= with photos), POST (add), PUT ?id= (edit), DELETE ?id=.
+    The owner and the people he added by email work on the same cars; only the owner sees and sets the buy price.
+    ?team: GET the team, POST {email} to add someone, DELETE ?team&email= to remove (owner only)."""
 
     def do_GET(self):
-        uid = signed_in(self)
-        if not uid:
+        u = signed_in(self)
+        if not u:
             return
-        one = "id" in query(self)
+        q = query(self)
+        one = "id" in q
         cid = car_id(self) if one else None
         if one and cid is None:
             return
         try:
             with connect() as cx:
+                sc = garage.scope(cx, u["id"], u["email"])
+                info = {"owner": sc["owner"], "shop": sc["name"],
+                        "size": len(garage.team(cx, sc["shop"])) if sc["owner"] else 0}
+                if "team" in q:
+                    return send(self, 200, dict(info, members=garage.team(cx, sc["shop"]) if sc["owner"] else []))
                 if one:
-                    item = garage.get(cx, uid, cid)
+                    item = garage.get(cx, sc["shop"], cid, sc["owner"])
                     return send(self, 200 if item else 404, {"item": item} if item else {"error": "not found"})
-                send(self, 200, {"items": garage.listing(cx, uid)})
+                send(self, 200, {"items": garage.listing(cx, sc["shop"], sc["owner"]), "team": info})
         except Exception as e:
             send(self, 503, {"error": type(e).__name__})
 
     def do_POST(self):
-        uid = signed_in(self)
-        if not uid:
+        u = signed_in(self)
+        if not u:
             return
+        if "team" in query(self):
+            body = read_json(self, 4_000)
+            try:
+                with connect() as cx:
+                    sc = garage.scope(cx, u["id"], u["email"])
+                    if not sc["owner"]:
+                        return send(self, 403, {"error": "owner only"})
+                    why = garage.team_add(cx, sc["shop"], u["email"], body.get("email"))
+                    if why:
+                        return send(self, 400, {"error": why})
+                    return send(self, 200, {"members": garage.team(cx, sc["shop"])})
+            except Exception as e:
+                return send(self, 503, {"error": type(e).__name__})
         f, why = garage.clean(read_json(self, 4_200_000))
         if f is None:
             return send(self, 400, {"error": why})
         try:
             with connect() as cx:
-                item = garage.add(cx, uid, f)
+                sc = garage.scope(cx, u["id"], u["email"])
+                item = garage.add(cx, sc["shop"], owner_only(f, sc), u["id"], sc["owner"])
                 if item == "full":
                     return send(self, 409, {"error": "full"})
                 send(self, 200, {"item": item})
@@ -61,8 +88,8 @@ class handler(BaseHTTPRequestHandler):
             send(self, 503, {"error": type(e).__name__})
 
     def do_PUT(self):
-        uid = signed_in(self)
-        if not uid:
+        u = signed_in(self)
+        if not u:
             return
         cid = car_id(self)
         if cid is None:
@@ -72,20 +99,28 @@ class handler(BaseHTTPRequestHandler):
             return send(self, 400, {"error": why})
         try:
             with connect() as cx:
-                item = garage.update(cx, uid, cid, f)
+                sc = garage.scope(cx, u["id"], u["email"])
+                item = garage.update(cx, sc["shop"], cid, owner_only(f, sc), u["id"], sc["owner"])
                 send(self, 200 if item else 404, {"item": item} if item else {"error": "not found"})
         except Exception as e:
             send(self, 503, {"error": type(e).__name__})
 
     def do_DELETE(self):
-        uid = signed_in(self)
-        if not uid:
+        u = signed_in(self)
+        if not u:
             return
-        cid = car_id(self)
-        if cid is None:
-            return
+        q = query(self)
         try:
             with connect() as cx:
-                send(self, 200, {"ok": garage.remove(cx, uid, cid)})
+                sc = garage.scope(cx, u["id"], u["email"])
+                if "team" in q:
+                    if not sc["owner"]:
+                        return send(self, 403, {"error": "owner only"})
+                    garage.team_remove(cx, sc["shop"], q.get("email", ""))
+                    return send(self, 200, {"members": garage.team(cx, sc["shop"])})
+                cid = car_id(self)
+                if cid is None:
+                    return
+                send(self, 200, {"ok": garage.remove(cx, sc["shop"], cid)})
         except Exception as e:
             send(self, 503, {"error": type(e).__name__})

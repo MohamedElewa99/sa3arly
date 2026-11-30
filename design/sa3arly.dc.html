@@ -528,6 +528,16 @@ input[type=checkbox]:checked{transform:scale(1.12)}
         <span id="myPriceHint" style="font-size: 12px; color: {{ t.mute }}">ممكن تسيبه فاضي وتكتبه بعدين.</span>
         <sc-if value="{{ myPriceBad }}" hint-placeholder-val="{{ false }}"><span role="alert" style="font-size: 12px; color: {{ t.warn }}">السعر ده مش مظبوط، اكتبه بالجنيه، مثلاً 950,000.</span></sc-if>
       </div>
+      <sc-if value="{{ isBoss }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; border: 1px solid {{ t.line2 }}">
+          <span style="font-size: 12px; color: {{ t.mute }}; line-height: 1.6">ليك انت بس. فريقك مش بيشوف الأرقام دي.</span>
+          <label for="myCost" style="font-size: 13px; color: {{ t.mute }}">جبتها بكام</label>
+          <div style="display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-radius: 14px; background: {{ t.soft }}"><input id="myCost" name="cost" inputmode="numeric" autocomplete="off" value="{{ myCost }}" onChange="{{ onMyCost }}" style="flex: 1; min-width: 0; height: 52px; border: none; background: transparent; color: {{ t.ink }}; caret-color: {{ t.ac }}; font-family: 'Alexandria', sans-serif; font-size: 18px; direction: ltr; text-align: right"><span style="flex: none; font-size: 14px; color: {{ t.mute }}">جنيه</span></div>
+          <label for="myExp" style="font-size: 13px; color: {{ t.mute }}">صرفت عليها كام (صيانة، نقل ملكية، غيره)</label>
+          <div style="display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-radius: 14px; background: {{ t.soft }}"><input id="myExp" name="expenses" inputmode="numeric" autocomplete="off" value="{{ myExp }}" onChange="{{ onMyExp }}" style="flex: 1; min-width: 0; height: 52px; border: none; background: transparent; color: {{ t.ink }}; caret-color: {{ t.ac }}; font-family: 'Alexandria', sans-serif; font-size: 18px; direction: ltr; text-align: right"><span style="flex: none; font-size: 14px; color: {{ t.mute }}">جنيه</span></div>
+          <sc-if value="{{ myGain.has }}" hint-placeholder-val="{{ false }}"><p class="num" style="margin: 4px 0 0; font-size: 14px; font-weight: 600; color: {{ myGain.fg }}">{{ myGain.txt }}</p></sc-if>
+        </div>
+      </sc-if>
       <div role="radiogroup" aria-label="حالة العربية" style="display: flex; flex-direction: column; gap: 8px">
         <span style="font-size: 13px; color: {{ t.mute }}">الحالة</span>
         <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
@@ -762,7 +772,11 @@ input[type=checkbox]:checked{transform:scale(1.12)}
   </header>
   <main style="flex: 1; min-height: 0; overflow-y: auto; padding: 10px 20px 24px; display: flex; flex-direction: column; gap: 14px">
     <div style="display: flex; flex-direction: column; gap: 4px">
-      <h1 style="margin: 0; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: 40px; line-height: 1.1">عربياتي</h1>
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+        <h1 style="margin: 0; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: 40px; line-height: 1.1">{{ myHead }}</h1>
+        <sc-if value="{{ isBoss }}" hint-placeholder-val="{{ true }}"><button class="press" onClick="{{ openTeam }}" style="flex: none; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.ink }}; font-size: 13px">{{ teamBtn }}</button></sc-if>
+      </div>
+      <sc-if value="{{ isStaff }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 13px; color: {{ t.mute }}">انت في فريق المعرض: بتضيف وتعدّل في عربياتهم.</p></sc-if>
       <sc-if value="{{ myHasAny }}" hint-placeholder-val="{{ true }}"><p class="num" style="margin: 0; font-size: 13px; color: {{ t.mute }}">{{ mySummary }}</p></sc-if>
       <sc-if value="{{ myHasStock }}" hint-placeholder-val="{{ true }}"><p class="num" style="margin: 0; font-size: 13px; color: {{ t.mute }}">{{ myStockTxt }}</p></sc-if>
     </div>
@@ -993,6 +1007,17 @@ input[type=checkbox]:checked{transform:scale(1.12)}
         </div>
       </sc-for>
     </dl>
+    <sc-if value="{{ myO.money.has }}" hint-placeholder-val="{{ false }}">
+      <section aria-label="حسابك في العربية دي" style="padding: 14px; border-radius: 16px; border: 1px solid {{ t.line2 }}; display: flex; flex-direction: column; gap: 8px">
+        <span style="font-size: 12px; color: {{ t.mute }}">ليك انت بس</span>
+        <sc-for list="{{ myO.money.rows }}" as="mr" hint-placeholder-count="3">
+          <div style="display: flex; justify-content: space-between; align-items: baseline; gap: 14px">
+            <span style="flex: none; font-size: 13px; color: {{ t.mute }}">{{ mr.k }}</span>
+            <span class="num" style="font-size: 14px; text-align: left; line-height: 1.6; color: {{ mr.fg }}">{{ mr.v }}</span>
+          </div>
+        </sc-for>
+      </section>
+    </sc-if>
     <sc-if value="{{ myO.hasNotes }}" hint-placeholder-val="{{ false }}">
       <div style="padding: 12px 14px; border-radius: 14px; background: {{ t.soft }}; display: flex; flex-direction: column; gap: 4px">
         <span style="font-size: 12px; color: {{ t.mute }}">ملاحظات</span>
@@ -1325,6 +1350,38 @@ input[type=checkbox]:checked{transform:scale(1.12)}
       <sc-if value="{{ tr.back }}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{ tr.goBack }}" style="flex: none; height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.ink }}; font-size: 15px">رجوع</button></sc-if>
     </div>
     <button class="press" onClick="{{ tr.later }}" style="align-self: center; min-height: 36px; padding: 0 10px; border: none; background: none; color: {{ t.mute }}; font-size: 13px">بعدين</button>
+  </section>
+</div>
+</sc-if>
+
+<sc-if value="{{ teamOn }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 13">
+  <button class="fade" onClick="{{ tm.close }}" aria-label="اقفل" style="position: absolute; inset: 0; border: none; background: rgba(0,0,0,0.6); padding: 0"></button>
+  <section class="rise" role="dialog" aria-modal="true" aria-labelledby="tm-t" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 90%; overflow-y: auto; overscroll-behavior: contain; background: {{ t.bg }}; border-radius: 22px 22px 0 0; padding: 10px 20px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; max-width: 560px; margin: 0 auto">
+    <span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: {{ t.line2 }}"></span>
+    <h2 id="tm-t" style="margin: 0; font-size: 20px; font-weight: 600">فريق المعرض</h2>
+    <p style="margin: 0; font-size: 13px; line-height: 1.8; color: {{ t.mute }}">اكتب إيميل اللي شغال معاك. أول ما يعمل حساب أو يدخل بالإيميل ده، هيشوف عربيات المعرض ويضيف ويعدّل ويغيّر حالتها. جبتها بكام ومكسبك مش بيشوفهم خالص.</p>
+    <div style="display: flex; gap: 8px">
+      <label for="tm-mail" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">إيميل اللي شغال معاك</label>
+      <input id="tm-mail" type="email" inputmode="email" autocomplete="off" dir="ltr" value="{{ tm.email }}" onChange="{{ tm.onEmail }}" placeholder="name@gmail.com" style="flex: 1; min-width: 0; height: 50px; border-radius: 12px; border: 1px solid {{ t.line2 }}; background: {{ t.soft }}; color: {{ t.ink }}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 15px; text-align: left">
+      <button class="press" onClick="{{ tm.add }}" disabled="{{ tm.busy }}" style="flex: none; height: 50px; padding: 0 18px; border-radius: 12px; border: none; background: {{ t.ac }}; color: #FFFFFF; font-size: 15px; font-weight: 600">ضيف</button>
+    </div>
+    <sc-if value="{{ tm.hasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: {{ t.warn }}">{{ tm.err }}</p></sc-if>
+    <sc-if value="{{ tm.hasMembers }}" hint-placeholder-val="{{ true }}">
+      <ul style="list-style: none; margin: 0; padding: 0">
+        <sc-for list="{{ tm.members }}" as="tmm" hint-placeholder-count="2">
+          <li style="display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid {{ t.line }}">
+            <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px">
+              <span style="font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ tmm.name }}</span>
+              <span style="font-size: 12px; color: {{ t.mute }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; direction: ltr; text-align: right">{{ tmm.sub }}</span>
+            </div>
+            <span style="flex: none; font-size: 12px; color: {{ tmm.stFg }}">{{ tmm.state }}</span>
+            <button class="press" onClick="{{ tmm.remove }}" style="flex: none; min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.warn }}; font-size: 12px">شيله</button>
+          </li>
+        </sc-for>
+      </ul>
+    </sc-if>
+    <button class="press" onClick="{{ tm.close }}" style="height: 48px; border-radius: 14px; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.ink }}; font-size: 15px">تمام</button>
   </section>
 </div>
 </sc-if>
@@ -1996,7 +2053,8 @@ class Component extends DCLogic {
     var patch = { mine: { id: item ? item.id : null, stash: stash }, myOpen: null, myDel: false, myBusy: false,
       paint: raw.paint || {}, ex: raw.ex || {}, exOther: !!raw.exOther, mech: raw.mech || {}, mo: raw.mo || {}, oth: raw.oth || {},
       extras: (item && item.photos) || [], ai: raw.ai ? Object.assign({}, raw.ai, { defs: (raw.ai.defs || []).map(function (d) { return Object.assign({}, d); }) }) : null, vis: { busy: false, note: '' }, sheet: null, menu: false,
-      my: { price: item && item.price ? Math.round(item.price).toLocaleString('en-US') : '', status: (item && item.status) || 'available', notes: (item && item.notes) || '' } };
+      my: { price: item && item.price ? Math.round(item.price).toLocaleString('en-US') : '', status: (item && item.status) || 'available', notes: (item && item.notes) || '',
+        cost: item && item.cost ? Math.round(item.cost).toLocaleString('en-US') : '', exp: item && item.expenses ? Math.round(item.expenses).toLocaleString('en-US') : '' } };
     if (item) {
       patch.car = Object.assign({}, item.car); patch.carSet = true; patch.picked = { make: true, model: true, year: true, trim: true };
       patch.km = item.km; patch.kmSet = true; patch.agencyKm = raw.agencyKm !== undefined ? raw.agencyKm : Math.min(60000, Math.floor(item.km / 10000) * 10000);
@@ -2157,6 +2215,25 @@ class Component extends DCLogic {
     Component.adminReport().then(function (d) { self.setState({ admin: { data: d } }); },
       function (e) { self.setState({ admin: { err: e && e.status === 403 ? 'الصفحة دي لصاحب التطبيق بس.' : 'ماقدرناش نجيب الأرقام، جرّب تاني.' } }); });
   }
+  // the showroom's team (owner only)
+  openTeam() {
+    var self = this, A = Component.auth;
+    this.setState({ team: { busy: true, members: [] } });
+    A.teamGet().then(function (d) { self.setState({ team: { members: d.members || [] } }); }, function () { self.setState({ team: { members: [], err: 'ماقدرناش نجيب الفريق، جرّب تاني.' } }); });
+  }
+  teamCall(p, added) {
+    var self = this, A = Component.auth;
+    this.setState({ team: Object.assign({}, this.state.team, { busy: true, err: '' }) });
+    p.then(function (d) {
+      A.team = Object.assign({}, A.team, { size: (d.members || []).length });
+      self.setState({ team: { members: d.members || [], email: '' } });
+      if (added) self.flashMsg('اتضاف. أول ما يدخل بالإيميل ده هيشوف عربيات المعرض');
+    }, function (e) {
+      var why = e && e.detail;
+      self.setState({ team: Object.assign({}, self.state.team, { busy: false,
+        err: why === 'self' ? 'ده إيميلك انت.' : why === 'full' ? 'وصلت لأقصى عدد (20).' : why === 'email' ? 'اكتب إيميل صح.' : 'ماتحفظش، جرّب تاني.' }) });
+    });
+  }
   endTour() {
     try { localStorage.setItem('sa3.tour', '1'); } catch (e) { /* private mode */ }
     this.setState({ tour: null });
@@ -2168,6 +2245,7 @@ class Component extends DCLogic {
     if (S.sheet) { this.setState({ sheet: null, picker: null, item: null }); return true; }
     if (S.login) { if (this._waCtl) this._waCtl.stop = true; this.setState({ login: null, wa: null }); return true; }
     if (S.tour != null) { this.endTour(); return true; }
+    if (S.team) { this.setState({ team: null }); return true; }
     if (S.admin) { this.setState({ admin: null }); return true; }
     if (S.profile) { this.setState({ profile: false, pf: null }); return true; }
     if (S.receipt) { this.setState({ receipt: false }); return true; }
@@ -3107,6 +3185,14 @@ class Component extends DCLogic {
     var digits = function (v) { return String(v || '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).replace(/[^0-9]/g, ''); };
     var myPriceN = parseInt(digits(S.my.price), 10) || 0;
     var myPriceBad = !!S.my.price && (myPriceN < 1000 || myPriceN > 100000000);
+    var TM = A.team || { owner: true }, isBoss = TM.owner !== false;
+    var myCostN = parseInt(digits(S.my.cost), 10) || 0, myExpN = parseInt(digits(S.my.exp), 10) || 0;
+    // what the owner makes on a car: selling price minus what he paid and spent
+    var gain = function (price, cost, exp) {
+      if (!price || !cost) return null;
+      var g = price - cost - (exp || 0), pct = Math.round(g / (cost + (exp || 0)) * 1000) / 10;
+      return { v: g, txt: (g >= 0 ? 'مكسب ' : 'خسارة ') + fmt(Math.abs(g)) + ' ج (' + (g >= 0 ? '+' : '−') + Math.abs(pct) + '%)', fg: g >= 0 ? t.ink : t.warn };
+    };
     var carName = function (c) { return c.make + ' ' + c.model + ' ' + c.year; };
     var doSaveMine = function () {
       if (!me) return needLogin('garage', { kind: 'garage' });
@@ -3119,7 +3205,9 @@ class Component extends DCLogic {
         price: myPriceN || null, status: st.my.status, notes: st.my.notes,
         details: { paint: paintNames, repl: replNames, other: exNames, mech: mechNames,
           report: aiKeep ? { score: aiKeep.score, summary: aiKeep.summary, defects: aiKeep.defs.map(function (d) { return d.what; }) } : null,
+          market: finalLo > 0 && finalHi > 0 ? { lo: finalLo, hi: finalHi } : null,
           raw: { ai: aiKeep, paint: st.paint, ex: st.ex, exOther: st.exOther, mech: st.mech, mo: st.mo, oth: st.oth, body: st.body, agencyKm: st.agencyKm } } };
+      if (isBoss) { body.cost = myCostN || null; body.expenses = myExpN || null; }
       var id = st.mine && st.mine.id;
       self.setState({ myBusy: true });
       A.carPhotos(urls).then(function (ph) {
@@ -3140,7 +3228,9 @@ class Component extends DCLogic {
       ['الميكانيكا', (mo2.details.mech || []).length ? mo2.details.mech.join('، ') : 'مفيش ملاحظات'],
       ['حاجات تانية', (mo2.details.other || []).length ? mo2.details.other.join('، ') : ''],
       ['حالتها من الصور', mo2.details.report && mo2.details.report.score != null ? mo2.details.report.score + ' من 10' : ''],
-      ['اتضافت', ago(mo2.at)]
+      ['اتضافت', ago(mo2.at)],
+      ['ضافها', mo2.addedBy || ''],
+      ['آخر تعديل', mo2.editedBy ? mo2.editedBy + '، ' + ago(mo2.updated) : '']
     ].filter(function (r) { return r[1]; }).map(function (r) { return { k: r[0], v: r[1] }; });
 
     var menuAcc = me ? { label: displayName || me.email, go: openAccount } : { label: 'ادخل حسابك', go: function () { needLogin('account', null); } };
@@ -3304,13 +3394,32 @@ class Component extends DCLogic {
       }),
       myList: myAll.filter(function (x) { return S.myF === 'all' || x.status === S.myF; }).map(function (x, i) {
         var st2 = MY_ST[x.status] || MY_ST.available;
-        return { name: carName(x.car), sub: [x.car.trim, fmt(x.km) + ' كم'].filter(Boolean).join('، '),
+        return { name: carName(x.car), sub: [x.car.trim, fmt(x.km) + ' كم', x.addedBy && (!isBoss || TM.size) ? 'ضافها ' + x.addedBy : ''].filter(Boolean).join('، '),
           price: x.price ? fmt(x.price) : 'من غير سعر', priceOp: x.price ? 1 : 0.5,
           stLabel: st2[0], stColor: st2[1], hasCover: !!x.cover, noCover: !x.cover, cover: x.cover || '',
           op: x.status === 'sold' ? 0.6 : 1, delay: Math.min(0.4, i * 0.04).toFixed(2),
           aria: carName(x.car) + '، ' + st2[0] + (x.price ? '، ' + fmt(x.price) + ' جنيه' : ''),
           go: function () { self.openMy(x); } };
       }),
+      isStaff: !isBoss, myHead: !isBoss && TM.shop ? TM.shop : 'عربياتي',
+      teamBtn: TM.size ? 'الفريق ' + TM.size : 'ضيف فريقك',
+      openTeam: function () { self.openTeam(); },
+      teamOn: !!S.team,
+      tm: !S.team ? {} : {
+        busy: !!S.team.busy, email: S.team.email || '', err: S.team.err || '', hasErr: !!S.team.err,
+        members: (S.team.members || []).map(function (m) {
+          return { name: m.name || m.email, sub: m.name ? m.email : '', state: m.joined ? 'دخل' : 'لسه مادخلش', stFg: m.joined ? t.ink : t.mute,
+            remove: function () { self.teamCall(Component.auth.teamRemove(m.email)); } };
+        }),
+        hasMembers: !!(S.team.members || []).length,
+        onEmail: function (e) { self.setState({ team: Object.assign({}, self.state.team, { email: e.target.value.slice(0, 120), err: '' }) }); },
+        add: function () {
+          var em = (self.state.team.email || '').trim();
+          if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(em)) return self.setState({ team: Object.assign({}, self.state.team, { err: 'اكتب إيميل صح.' }) });
+          self.teamCall(Component.auth.teamAdd(em), true);
+        },
+        close: function () { self.setState({ team: null }); }
+      },
       myFilterEmpty: myCount.all > 0 && !myAll.some(function (x) { return S.myF === 'all' || x.status === S.myF; }),
       // the save step of the add / edit flow
       myTitle: S.mine && S.mine.id ? 'عدّل العربية' : 'ضيفها لعربياتك',
@@ -3318,6 +3427,15 @@ class Component extends DCLogic {
       myPrice: S.my.price,
       onMyPrice: function (e) { var d = digits(e.target.value); self.setState({ my: Object.assign({}, self.state.my, { price: d ? parseInt(d, 10).toLocaleString('en-US') : '' }) }); },
       myPriceBad: myPriceBad,
+      isBoss: isBoss, myCost: S.my.cost || '', myExp: S.my.exp || '',
+      onMyCost: function (e) { var d = digits(e.target.value); self.setState({ my: Object.assign({}, self.state.my, { cost: d ? parseInt(d, 10).toLocaleString('en-US') : '' }) }); },
+      onMyExp: function (e) { var d = digits(e.target.value); self.setState({ my: Object.assign({}, self.state.my, { exp: d ? parseInt(d, 10).toLocaleString('en-US') : '' }) }); },
+      myGain: (function () {
+        var g = gain(myPriceN, myCostN, myExpN);
+        if (g) return { has: true, txt: 'لو اتباعت بالسعر ده: ' + g.txt, fg: g.fg };
+        if (myCostN && finalLo > 0) { var a = gain(finalLo, myCostN, myExpN), b = gain(finalHi, myCostN, myExpN); return { has: true, txt: 'بسعر السوق (' + fmt(finalLo) + ' لـ ' + fmt(finalHi) + '): ' + (a.v >= 0 && b.v >= 0 ? 'مكسب من ' + fmt(a.v) + ' لـ ' + fmt(b.v) + ' ج' : a.v < 0 && b.v < 0 ? 'خسارة من ' + fmt(-b.v) + ' لـ ' + fmt(-a.v) + ' ج' : 'من خسارة ' + fmt(-a.v) + ' لمكسب ' + fmt(b.v) + ' ج'), fg: t.ink }; }
+        return { has: false, txt: '', fg: t.ink };
+      })(),
       myNotes: S.my.notes,
       onMyNotes: function (e) { self.setState({ my: Object.assign({}, self.state.my, { notes: e.target.value.slice(0, 2000) }) }); },
       myStatuses: ['available', 'reserved', 'sold'].map(function (k) {
@@ -3335,6 +3453,19 @@ class Component extends DCLogic {
         loading: !!mo2.loading, hasPhotos: !!(mo2.photos && mo2.photos.length),
         photos: (mo2.photos || []).map(function (u, i) { return { src: u, alt: 'صورة ' + (i + 1) }; }),
         rows: myRows, hasNotes: !!mo2.notes, notes: mo2.notes || '',
+        money: (function () {
+          if (!isBoss || mo2.loading) return { has: false };
+          var cost = mo2.cost || 0, exp = mo2.expenses || 0, mk = mo2.details && mo2.details.market;
+          var rows = [];
+          if (cost) rows.push({ k: 'جبتها بكام', v: fmt(cost) + ' ج', fg: t.ink });
+          if (exp) rows.push({ k: 'صرفت عليها', v: fmt(exp) + ' ج', fg: t.ink });
+          if (cost && exp) rows.push({ k: 'تكلفتها عليك', v: fmt(cost + exp) + ' ج', fg: t.ink });
+          var g = gain(mo2.price, cost, exp);
+          if (g) rows.push({ k: mo2.status === 'sold' ? 'كسبت فيها' : 'لو اتباعت بسعرك', v: g.txt, fg: g.fg, big: true });
+          if (cost && mk && mk.lo) { var a = gain(mk.lo, cost, exp), b = gain(mk.hi, cost, exp); rows.push({ k: 'بسعر السوق وقت ما سجّلتها', v: fmt(mk.lo) + ' لـ ' + fmt(mk.hi) + ' ج: ' + (a.v >= 0 ? 'مكسب ' + fmt(a.v) : 'خسارة ' + fmt(-a.v)) + ' لـ ' + (b.v >= 0 ? 'مكسب ' + fmt(b.v) : 'خسارة ' + fmt(-b.v)), fg: t.mute }); }
+          if (!cost) rows.push({ k: 'المكسب', v: 'اكتب جبتها بكام من "عدّل"', fg: t.mute });
+          return { has: true, rows: rows };
+        })(),
         statuses: ['available', 'reserved', 'sold'].map(function (k) {
           var on = mo2.status === k, c = MY_ST[k][1];
           return { label: MY_ST[k][0], sel: on ? 'true' : 'false', bd: on ? c : t.line2, bg: on ? c : 'transparent', fg: on ? '#000000' : t.ink,

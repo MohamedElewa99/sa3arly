@@ -19,7 +19,8 @@ const auth = {
   garage: [],         // عربياتي: the user's own cars (list rows: cover photo only)
   garageReady: false,
   google, signIn, signUp, resetPass, newPass, signOut, save, remove, pending, takePending, saveProfile, photo,
-  carGet, carAdd, carEdit, carRemove, carPhotos, waStart, waWait,
+  carGet, carAdd, carEdit, carRemove, carPhotos, waStart, waWait, teamGet, teamAdd, teamRemove,
+  team: { owner: true },
 };
 Component.auth = auth;
 
@@ -74,14 +75,18 @@ async function call(method, path, body) {
     headers: Object.assign({ Authorization: 'Bearer ' + auth.token }, body ? { 'Content-Type': 'application/json' } : {}),
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (!res.ok) throw new Error(path + ' ' + res.status);
+  if (!res.ok) {
+    const e = new Error(path + ' ' + res.status); e.status = res.status;
+    try { e.detail = (await res.json()).error || ''; } catch (x) { e.detail = ''; }
+    throw e;
+  }
   return res.json();
 }
 
 async function load() {
   await Promise.all([
     call('GET', '/api/saved').then((d) => { auth.items = d.items || []; }).catch(() => {}),
-    call('GET', '/api/garage').then((d) => { auth.garage = d.items || []; auth.garageReady = true; }).catch(() => {}),
+    call('GET', '/api/garage').then((d) => { auth.garage = d.items || []; auth.team = d.team || { owner: true }; auth.garageReady = true; }).catch(() => {}),
     call('GET', '/api/profile').then((d) => { auth.profile = d.profile || {}; auth.cities = d.cities || []; auth.admin = !!d.admin; }).catch(() => {}),
   ]);
 }
@@ -216,6 +221,11 @@ async function carEdit(id, fields) {
   putRow(item); refresh();
   return item;
 }
+// the showroom's team (owner only): people added by email work on the same cars, without the buy price
+async function teamGet() { return call('GET', '/api/garage?team=1'); }
+async function teamAdd(email) { return call('POST', '/api/garage?team=1', { email }); }
+async function teamRemove(email) { return call('DELETE', '/api/garage?team=1&email=' + encodeURIComponent(email)); }
+
 async function carRemove(id) {
   await call('DELETE', '/api/garage?id=' + id);
   auth.garage = auth.garage.filter((x) => x.id !== id);

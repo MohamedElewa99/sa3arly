@@ -41,3 +41,29 @@ def test_add_list_edit_remove(db):  # noqa: F811
     assert up["status"] == "reserved" and up["price"] == 990000 and up["photos"] == [PIC, PIC]
     assert not garage.remove(cx, b, item["id"])
     assert garage.remove(cx, a, item["id"]) and garage.listing(cx, a) == []
+
+
+@pytest.mark.skipif(not URL, reason="set TEST_DATABASE_URL to run")
+def test_team_sees_the_cars_but_not_the_buy_price(db):
+    import uuid
+    from sa3arly import secure
+    secure.migrate(db)
+    boss, worker, stranger = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+    db.execute("insert into profiles (user_id, name, showroom) values (%s, 'طارق', 'معرض التجربة'), (%s, 'سيد', null)", (boss, worker))
+    assert garage.team_add(db, boss, "boss@x.co", "Worker@X.co") == ""
+    assert garage.team_add(db, boss, "boss@x.co", "boss@x.co") == "self" and garage.team_add(db, boss, None, "nope") == "email"
+    sc = garage.scope(db, worker, "worker@x.co")                     # first sign-in claims the invitation
+    assert sc == {"shop": boss, "owner": False, "name": "معرض التجربة"}
+    assert garage.scope(db, worker, None)["shop"] == boss            # and keeps it
+    assert garage.scope(db, stranger, "worker@x.co") == {"shop": stranger, "owner": True, "name": None}
+    f, _ = garage.clean({"car": {"make": "Kia", "model": "Cerato", "year": 2020}, "km": 90000, "price": 950000, "cost": 820000, "expenses": 15000})
+    item = garage.add(db, boss, f, boss, True)
+    assert item["cost"] == 820000 and item["expenses"] == 15000 and item["addedBy"] == "طارق" and item["editedBy"] is None
+    seen = garage.listing(db, boss, owner=False)[0]
+    assert "cost" not in seen and "expenses" not in seen and seen["price"] == 950000
+    changed = garage.update(db, boss, item["id"], {"km": 91000}, worker, False)
+    assert changed["editedBy"] == "سيد" and "cost" not in changed
+    assert [m["joined"] for m in garage.team(db, boss)] == [True]
+    assert garage.team_remove(db, boss, "WORKER@x.co") and garage.scope(db, worker, "worker@x.co")["owner"] is True
+    db.execute("delete from my_cars where user_id = %s", (boss,))
+    db.execute("delete from profiles where user_id in (%s, %s)", (boss, worker))
