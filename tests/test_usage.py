@@ -1,0 +1,45 @@
+import uuid
+from tests.test_pricing import db  # noqa: F401,E402  (the shared database fixture)
+
+from sa3arly import secure, usage
+
+
+def test_visits_and_report(db):
+    secure.migrate(db)
+    db.execute("delete from visits; delete from seen_users; delete from admins")
+    dev, sid, uid = str(uuid.uuid4()), str(uuid.uuid4()), str(uuid.uuid4())
+    v = usage.clean({"sid": sid, "dev": dev, "ev": "start", "screens": "3", "pwa": True, "mobile": "yes"})
+    assert v == {"sid": sid, "dev": dev, "ev": "start", "screens": 3, "pwa": True, "mobile": False}
+    assert usage.clean({"sid": "x", "dev": dev, "ev": "start"}) is None and usage.clean({"sid": sid, "dev": dev, "ev": "drop"}) is None
+    assert usage.start(db, v, None, None)
+    db.execute("update visits set started = now() - interval '90 seconds' where sid = %s", (sid,))
+    usage.ping(db, dict(v, ev="ping", screens=7))
+    usage.who(db, dict(v, ev="who"), uid, "a@b.co")
+    r = usage.report(db)
+    assert r["now"] == 1 and r["today"]["visitors"] == 1 and r["today"]["accounts"] == 1 and 85 <= r["today"]["avg_seconds"] <= 100
+    assert r["recent"][0]["screens"] == 7 and r["recent"][0]["email"] == "a@b.co" and r["recent"][0]["pwa"] is True
+    assert r["users"][0]["email"] == "a@b.co" and r["users"][0]["visits"] == 1 and len(r["days"]) == 14
+    assert not usage.is_admin(db, uid)
+    db.execute("insert into admins values (%s)", (uid,))
+    assert usage.is_admin(db, uid) and not usage.is_admin(db, None)
+
+
+def test_a_browser_cannot_flood_visits(db):
+    secure.migrate(db)
+    dev = str(uuid.uuid4())
+    for _ in range(60):
+        assert usage.start(db, usage.clean({"sid": str(uuid.uuid4()), "dev": dev, "ev": "start"}), None, None)
+    assert not usage.start(db, usage.clean({"sid": str(uuid.uuid4()), "dev": dev, "ev": "start"}), None, None)
+
+
+def test_site_role_reads_admins_but_cannot_add_one(db):
+    import psycopg
+    import pytest
+    secure.migrate(db); secure.lockdown(db); secure.roles(db)
+    with db.transaction(force_rollback=True):
+        db.execute("set local role sa3_api")
+        db.execute("select * from admins")
+        db.execute("insert into visits (sid, device) values (gen_random_uuid(), gen_random_uuid())")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            with db.transaction():
+                db.execute("insert into admins values (gen_random_uuid())")

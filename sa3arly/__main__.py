@@ -238,8 +238,10 @@ def main(argv=None):
             who = cx.execute("""select grantee, count(distinct table_name), string_agg(distinct privilege_type, ',')
                                 from information_schema.role_table_grants where table_schema = 'public' and grantee like 'sa3_%'
                                 group by 1 order by 1""").fetchall()
+            admins = cx.execute("select count(*) from admins").fetchone()[0]
         print(f"[lockdown] tables without row level security: {before} before, {left} now; grants left to the public roles: {grants}")
         print(f"[lockdown] working roles: {who}")
+        print(f"[lockdown] admins: {admins}")
         return 1 if left or grants else 0
     if a.cmd == "probe":
         return probe(headless=not a.show)

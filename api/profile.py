@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root, for the sa3arly package
 
-from sa3arly import profile  # noqa: E402
+from sa3arly import profile, usage  # noqa: E402
 from sa3arly.http_shared import connect, read_json, send, user_id  # noqa: E402
 
 
@@ -23,7 +23,7 @@ class handler(BaseHTTPRequestHandler):
             return
         try:
             with connect() as cx:
-                send(self, 200, {"profile": profile.get(cx, uid), "cities": profile.CITIES})
+                send(self, 200, {"profile": profile.get(cx, uid), "cities": profile.CITIES, "admin": usage.is_admin(cx, uid)})
         except Exception as e:
             send(self, 503, {"error": type(e).__name__})
 

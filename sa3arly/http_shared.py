@@ -67,6 +67,11 @@ def read_json(handler, limit: int = 2_500_000) -> dict:
 
 def user_id(handler) -> str | None:
     """The signed-in user's id, checked with Supabase Auth; None when the token is missing or not valid."""
+    return (user_info(handler) or {}).get("id")
+
+
+def user_info(handler) -> dict | None:
+    """The signed-in user's {id, email}, checked with Supabase Auth."""
     import urllib.request
     auth = handler.headers.get("Authorization", "")
     base, key = supabase_url(), anon_key()
@@ -75,6 +80,7 @@ def user_id(handler) -> str | None:
     req = urllib.request.Request(base + "/auth/v1/user", headers={"Authorization": auth, "apikey": key})
     try:
         with urllib.request.urlopen(req, timeout=6) as r:
-            return json.loads(r.read()).get("id")
+            u = json.loads(r.read())
+            return {"id": u.get("id"), "email": u.get("email")} if u.get("id") else None
     except Exception:
         return None
