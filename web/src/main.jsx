@@ -2,7 +2,7 @@ import React from 'react';
 import { createRoot } from 'react-dom/client';
 import Component from './App.jsx';
 import { bindApp, loadCatalog, loadMarket } from './data.js';
-import { bindAuth, initAuth } from './auth.js';
+import { bindAuth, initAuth, startTracking, adminReport } from './auth.js';
 import { startScrollFx } from './scrollfx.js';
 import { logoFor } from './brands.js';
 import { issuesFor } from './issues.js';
@@ -74,6 +74,8 @@ createRoot(document.getElementById('root')).render(<Root />);
 startScrollFx();
 // keep the splash up until the first real data is in (no jumping content)
 const started = Date.now();
+startTracking();
+Component.adminReport = adminReport;
 const firstData = Promise.allSettled([loadCatalog(), loadMarket(), initAuth()]);
 const hideSplash = () => {
   const el = document.getElementById('splash');

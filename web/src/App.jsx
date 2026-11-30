@@ -466,6 +466,15 @@ class Component extends React.Component {
   }
   componentDidMount() {
     if (this.state.screen === 'result' || this.state.screen === 'home') this.count();
+    var me = this, seenTour = false;
+    try { seenTour = !!localStorage.getItem('sa3.tour'); } catch (e) { seenTour = true; }
+    if (!seenTour) {
+      var waitSplash = setInterval(function () {
+        if (document.getElementById('splash')) return;
+        clearInterval(waitSplash);
+        setTimeout(function () { if (me.state.tour == null && !me.state.menu && !me.state.login) me.setState({ tour: 0 }); }, 450);
+      }, 300);
+    }
     // the phone's back button steps back inside the app (closes what's open, then the previous screen);
     // on the home screen with nothing open it asks for a second press before leaving
     var self = this;
@@ -483,12 +492,26 @@ class Component extends React.Component {
     } catch (e) { /* design canvas */ }
   }
   componentWillUnmount() { if (this._onPop) window.removeEventListener('popstate', this._onPop); }
+  // the owner's page: who opened the app, when, and for how long
+  openAdmin() {
+    var self = this;
+    if (!Component.adminReport) return;
+    this.setState({ admin: { busy: true }, menu: false });
+    Component.adminReport().then(function (d) { self.setState({ admin: { data: d } }); },
+      function (e) { self.setState({ admin: { err: e && e.status === 403 ? 'الصفحة دي لصاحب التطبيق بس.' : 'ماقدرناش نجيب الأرقام، جرّب تاني.' } }); });
+  }
+  endTour() {
+    try { localStorage.setItem('sa3.tour', '1'); } catch (e) { /* private mode */ }
+    this.setState({ tour: null });
+  }
   backStep() {
     var S = this.state;
     if (S.shotPick) { this.setState({ shotPick: null }); return true; }
     if (S.myOpen) { this.setState({ myOpen: null, myDel: false }); return true; }
     if (S.sheet) { this.setState({ sheet: null, picker: null, item: null }); return true; }
     if (S.login) { if (this._waCtl) this._waCtl.stop = true; this.setState({ login: null, wa: null }); return true; }
+    if (S.tour != null) { this.endTour(); return true; }
+    if (S.admin) { this.setState({ admin: null }); return true; }
     if (S.profile) { this.setState({ profile: false, pf: null }); return true; }
     if (S.receipt) { this.setState({ receipt: false }); return true; }
     if (S.menu) { this.setState({ menu: false }); return true; }
@@ -1470,8 +1493,9 @@ class Component extends React.Component {
       { label: 'سعر الزيرو', go: function () { openZp(); } },
       { label: 'تسعيراتي', gap: 14, go: function () { self.setState({ menu: false, more: true }); self.go('home', 'b'); } },
       { label: 'عربياتي', go: function () { openGarage(); } },
-      { label: 'تنبيهاتي', go: function () { if (!me) return needLogin('alerts', { kind: 'alerts' }); self.setState({ menu: false, sheet: 'alerts' }); } }
-    ].filter(function (m) { return isDealer || m.label !== 'عربياتي'; }).map(function (m, i) { m.delay = (0.05 + i * 0.04).toFixed(2); m.gap = m.gap || 0; return m; });
+      { label: 'تنبيهاتي', go: function () { if (!me) return needLogin('alerts', { kind: 'alerts' }); self.setState({ menu: false, sheet: 'alerts' }); } },
+      { label: 'إزاي تستخدم سعرلي', gap: 14, go: function () { self.setState({ menu: false, tour: 0 }); } }
+    ].concat(A.admin ? [{ label: 'لوحة الإدارة', go: function () { self.openAdmin(); } }] : []).filter(function (m) { return isDealer || m.label !== 'عربياتي'; }).map(function (m, i) { m.delay = (0.05 + i * 0.04).toFixed(2); m.gap = m.gap || 0; return m; });
     var roleSeg = [['dealer', 'معرض / تاجر'], ['user', 'مستخدم عادي']].map(function (r) {
       var on = (r[0] === 'dealer') === isDealer;
       return { label: r[1], sel: on ? 'true' : 'false', bg: on ? t.ink : 'transparent', fg: on ? t.bg : t.mute, pick: function () { if (!on) setRole(r[0]); } };
@@ -1822,6 +1846,50 @@ class Component extends React.Component {
       initial: (displayName || (me && me.email) || '؟').trim().charAt(0).toUpperCase(),
       profileOpen: !!S.profile && !!me,
       closeProfile: function () { self.setState({ profile: false, pf: null }); },
+      tourOn: S.tour != null,
+      tr: S.tour == null ? {} : (function () {
+        var steps = [["سعّر أي عربية في دقيقة", "اختار الماركة والموديل والسنة واكتب العداد، وخد سعرها من آلاف الإعلانات اللي بتتحدث كل يوم.", "tag"], ["صوّرها وسيب الباقي علينا", "ارفع صور العربية بأي عدد: بنعرف الموديل، نقرا العداد، ونطلّعلك تقرير بحالتها والعيوب اللي باينة.", "cam"], ["عربياتي", "احفظ عربيات معرضك بسعرها وحالتها وصورها، واكتب لأي واحدة إعلان جاهز للنشر بدوسة.", "list"], ["السوق قدامك", "أسعار الزيرو، والعربيات اللي سعرها طلع أو نزل، في مكان واحد.", "chart"]], i = Math.min(S.tour, steps.length - 1), st = steps[i], last = i === steps.length - 1;
+        return { title: st[0], text: st[1], k: 'tr' + i, tag: st[2] === 'tag', cam: st[2] === 'cam', list: st[2] === 'list', chart: st[2] === 'chart',
+          count: (i + 1) + ' من ' + steps.length, next: last ? 'يلا نبدأ' : 'التالي', back: i > 0,
+          dots: steps.map(function (x, j) { return { w: j === i ? 22 : 7, bg: j === i ? t.ac : t.line2 }; }),
+          goNext: function () { if (last) self.endTour(); else self.setState({ tour: i + 1 }); },
+          goBack: function () { self.setState({ tour: Math.max(0, i - 1) }); },
+          later: function () { self.endTour(); } };
+      })(),
+      adminOn: !!S.admin,
+      ad: !S.admin ? {} : (function () {
+        var a = S.admin, d = a.data;
+        var dur = function (sec) { sec = Math.max(0, Math.round(sec || 0)); return sec < 60 ? sec + ' ث' : sec < 3600 ? Math.floor(sec / 60) + ' د ' + (sec % 60) + ' ث' : Math.floor(sec / 3600) + ' س ' + Math.floor(sec % 3600 / 60) + ' د'; };
+        var when = function (iso) {
+          if (!iso) return '';
+          var f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+          var p = {}; f.formatToParts(new Date(iso)).forEach(function (x) { p[x.type] = x.value; });
+          var q = {}; f.formatToParts(new Date()).forEach(function (x) { q[x.type] = x.value; });
+          var y = {}; f.formatToParts(new Date(Date.now() - 864e5)).forEach(function (x) { y[x.type] = x.value; });
+          var day = p.day + '/' + p.month, hm = p.hour + ':' + p.minute;
+          return (p.day === q.day && p.month === q.month ? 'النهارده' : p.day === y.day && p.month === y.month ? 'امبارح' : day) + ' ' + hm;
+        };
+        if (!d) return { busy: !!a.busy, err: a.err || '', hasErr: !!a.err };
+        var max = Math.max.apply(null, d.days.map(function (x) { return x.visitors; }).concat([1]));
+        return {
+          busy: false, hasErr: false, ready: true,
+          stats: [['فاتحين دلوقتي', String(d.now)], ['زوار النهارده', String(d.today.visitors)], ['زيارات النهارده', String(d.today.visits)],
+                  ['متوسط القعدة النهارده', dur(d.today.avg_seconds)], ['حسابات دخلت النهارده', String(d.today.accounts)], ['كل الزوار من الأول', String(d.total.visitors)]]
+                  .map(function (x) { return { label: x[0], val: x[1] }; }),
+          days: d.days.map(function (x) { return { h: Math.max(3, Math.round(x.visitors / max * 100)), bg: x.visitors ? t.ac : t.line2, lab: x.day.slice(8), tip: x.day + ': ' + x.visitors + ' زائر، ' + x.visits + ' زيارة', n: x.visitors ? String(x.visitors) : '' }; }),
+          users: d.users.map(function (u) {
+            return { who: u.name || u.email || 'حساب', sub: [u.showroom, u.role === 'user' ? 'مشتري' : u.role === 'dealer' ? 'معرض' : '', u.name ? u.email : ''].filter(Boolean).join('، '),
+              last: when(u.last), meta: u.visits + ' زيارة، ' + dur(u.seconds) };
+          }),
+          hasUsers: d.users.length > 0,
+          recent: d.recent.map(function (r) {
+            return { who: r.name || r.email || ('زائر ' + r.device), at: when(r.at), dur: dur(r.seconds), live: !!r.live,
+              meta: r.screens + ' شاشة، ' + (r.mobile ? 'موبايل' : 'كمبيوتر') + (r.pwa ? '، من التطبيق' : '، من المتصفح') };
+          })
+        };
+      })(),
+      closeAdmin: function () { self.setState({ admin: null }); },
+      refreshAdmin: function () { self.openAdmin(); },
       profileKey: function (e) { if (e.key === 'Escape') self.setState({ profile: false, pf: null }); },
       pfHasPhoto: !!P.avatar, pfNoPhoto: !P.avatar, pfPhoto: P.avatar || '',
       pfTitle: P.showroom || displayName || 'حسابك', userEmail: me ? me.email : '',
@@ -3218,6 +3286,96 @@ class Component extends React.Component {
 </section>
 </div>
 </>)}
+{(v.tourOn) && (<>
+<div style={css("position: absolute; inset: 0; z-index: 14; display: flex; align-items: flex-end; justify-content: center")}>
+<div className="fade" aria-hidden="true" style={css("position: absolute; inset: 0; background: rgba(0,0,0,0.62)")}></div>
+<section className="rise" role="dialog" aria-modal="true" aria-labelledby="tr-t" style={css(`position: relative; width: 100%; max-width: 440px; background: ${v.t.bg}; border-radius: 22px 22px 0 0; padding: 26px 24px max(22px, env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; gap: 18px`)}>
+<div key={v.tr.k} className="fu" style={css("display: flex; flex-direction: column; gap: 14px; min-height: 196px")}>
+{(v.tr.tag) && (<><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M6 28V10a4 4 0 0 1 4-4h18l22 22-22 22L6 28z" stroke={v.t.ink} strokeWidth="2.2" fill="none" strokeLinejoin="round"></path><circle cx="17" cy="17" r="4" fill={v.t.ac}></circle></svg></>)}{(v.tr.cam) && (<><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M6 18h10l4-6h16l4 6h10v26H6z" stroke={v.t.ink} strokeWidth="2.2" fill="none" strokeLinejoin="round"></path><circle cx="28" cy="31" r="8" stroke={v.t.ac} strokeWidth="2.4" fill="none"></circle></svg></>)}{(v.tr.list) && (<><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="8" width="40" height="40" rx="6" stroke={v.t.ink} strokeWidth="2.2" fill="none"></rect><path d="M16 20h24M16 28h24M16 36h14" stroke={v.t.ink} strokeWidth="2.2" strokeLinecap="round"></path><circle cx="40" cy="36" r="3.5" fill={v.t.ac}></circle></svg></>)}{(v.tr.chart) && (<><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M8 46h40" stroke={v.t.ink} strokeWidth="2.2" strokeLinecap="round"></path><path d="M10 38l10-10 8 6 16-18" stroke={v.t.ac} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round"></path><circle cx="44" cy="16" r="3" fill={v.t.ac}></circle></svg></>)}
+<span className="num" style={css(`font-size: 12px; color: ${v.t.mute}`)}>{v.tr.count}</span>
+<h2 id="tr-t" style={css("margin: 0; font-size: 24px; font-weight: 600; line-height: 1.35")}>{v.tr.title}</h2>
+<p style={css(`margin: 0; font-size: 15px; line-height: 1.85; color: ${v.t.mute}`)}>{v.tr.text}</p>
+</div>
+<div aria-hidden="true" style={css("display: flex; gap: 6px")}>
+{(v.tr.dots || []).map((dt, i38) => (<React.Fragment key={i38}><span style={css(`height: 7px; width: ${dt.w}px; border-radius: 4px; background: ${dt.bg}; transition: width .3s ease, background .3s ease`)}></span></React.Fragment>))}
+</div>
+<div style={css("display: flex; align-items: center; gap: 10px")}>
+<button className="press" onClick={v.tr.goNext} style={css(`flex: 1; height: 52px; border-radius: 14px; border: none; background: ${v.t.ac}; color: #FFFFFF; font-size: 16px; font-weight: 600`)}>{v.tr.next}</button>
+{(v.tr.back) && (<><button className="press" onClick={v.tr.goBack} style={css(`flex: none; height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid ${v.t.line2}; background: none; color: ${v.t.ink}; font-size: 15px`)}>رجوع</button></>)}
+</div>
+<button className="press" onClick={v.tr.later} style={css(`align-self: center; min-height: 36px; padding: 0 10px; border: none; background: none; color: ${v.t.mute}; font-size: 13px`)}>بعدين</button>
+</section>
+</div>
+</>)}
+{(v.adminOn) && (<>
+<div style={css("position: absolute; inset: 0; z-index: 13")}>
+<button className="fade" onClick={v.closeAdmin} aria-label="اقفل" style={css("position: absolute; inset: 0; border: none; background: rgba(0,0,0,0.6); padding: 0")}></button>
+<section className="rise" role="dialog" aria-modal="true" aria-labelledby="ad-t" style={css(`position: absolute; left: 0; right: 0; bottom: 0; max-height: 94%; overflow-y: auto; overscroll-behavior: contain; background: ${v.t.bg}; border-radius: 22px 22px 0 0; padding: 10px 20px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; max-width: 760px; margin: 0 auto`)}>
+<span aria-hidden="true" style={css(`align-self: center; width: 36px; height: 4px; border-radius: 2px; background: ${v.t.line2}`)}></span>
+<div style={css("display: flex; align-items: center; justify-content: space-between; gap: 12px")}>
+<h2 id="ad-t" style={css("margin: 0; font-size: 20px; font-weight: 600")}>لوحة الإدارة</h2>
+<button className="press" onClick={v.refreshAdmin} style={css(`min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid ${v.t.line2}; background: none; color: ${v.t.ink}; font-size: 13px`)}>حدّث</button>
+</div>
+{(v.ad.busy) && (<><p role="status" style={css(`margin: 0; color: ${v.t.mute}; font-size: 14px`)}>بنجيب الأرقام…</p></>)}
+{(v.ad.hasErr) && (<><p role="alert" style={css(`margin: 0; color: ${v.t.warn}; font-size: 14px`)}>{v.ad.err}</p></>)}
+{(v.ad.ready) && (<>
+<div style={css("display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px")}>
+{(v.ad.stats || []).map((sx, i39) => (<React.Fragment key={i39}>
+<div style={css(`padding: 14px; border-radius: 14px; background: ${v.t.soft}; display: flex; flex-direction: column; gap: 6px`)}>
+<span style={css(`font-size: 12px; color: ${v.t.mute}`)}>{sx.label}</span>
+<span className="num" style={css("font-size: 24px; font-weight: 500")}>{sx.val}</span>
+</div>
+</React.Fragment>))}
+</div>
+<section aria-label="الزوار في آخر 14 يوم" style={css("display: flex; flex-direction: column; gap: 10px")}>
+<span style={css(`font-size: 13px; color: ${v.t.mute}`)}>الزوار في آخر 14 يوم</span>
+<div dir="ltr" style={css("display: flex; align-items: flex-end; gap: 4px; height: 110px")}>
+{(v.ad.days || []).map((dy, i40) => (<React.Fragment key={i40}>
+<div title={dy.tip} style={css("flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px")}>
+<span className="num" style={css(`font-size: 10px; color: ${v.t.mute}`)}>{dy.n}</span>
+<span style={css(`width: 100%; height: ${dy.h}%; border-radius: 3px 3px 0 0; background: ${dy.bg}`)}></span>
+<span className="num" style={css(`font-size: 10px; color: ${v.t.mute}`)}>{dy.lab}</span>
+</div>
+</React.Fragment>))}
+</div>
+</section>
+<section aria-label="الحسابات" style={css("display: flex; flex-direction: column")}>
+<span style={css(`font-size: 13px; color: ${v.t.mute}; padding-bottom: 6px`)}>الحسابات</span>
+{(v.ad.hasUsers) && (<>
+{(v.ad.users || []).map((au, i41) => (<React.Fragment key={i41}>
+<div style={css(`display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid ${v.t.line}`)}>
+<div style={css("min-width: 0; display: flex; flex-direction: column; gap: 3px")}>
+<span style={css("font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{au.who}</span>
+<span style={css(`font-size: 12px; color: ${v.t.mute}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`)}>{au.sub}</span>
+</div>
+<div style={css("flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px")}>
+<span className="num" style={css("font-size: 12px")}>{au.last}</span>
+<span className="num" style={css(`font-size: 12px; color: ${v.t.mute}`)}>{au.meta}</span>
+</div>
+</div>
+</React.Fragment>))}
+</>)}
+</section>
+<section aria-label="آخر الزيارات" style={css("display: flex; flex-direction: column")}>
+<span style={css(`font-size: 13px; color: ${v.t.mute}; padding-bottom: 6px`)}>آخر الزيارات</span>
+{(v.ad.recent || []).map((ar2, i42) => (<React.Fragment key={i42}>
+<div style={css(`display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid ${v.t.line}`)}>
+<div style={css("min-width: 0; display: flex; flex-direction: column; gap: 3px")}>
+<span style={css("font-size: 14px; display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap")}>{(ar2.live) && (<><i aria-label="فاتح دلوقتي" style={css(`flex: none; width: 7px; height: 7px; border-radius: 50%; background: ${v.t.ac}`)}></i></>)}{ar2.who}</span>
+<span style={css(`font-size: 12px; color: ${v.t.mute}`)}>{ar2.meta}</span>
+</div>
+<div style={css("flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px")}>
+<span className="num" style={css("font-size: 12px")}>{ar2.at}</span>
+<span className="num" style={css(`font-size: 12px; color: ${v.t.mute}`)}>{ar2.dur}</span>
+</div>
+</div>
+</React.Fragment>))}
+</section>
+</>)}
+<button className="press" onClick={v.closeAdmin} style={css(`height: 48px; border-radius: 14px; border: 1px solid ${v.t.line2}; background: none; color: ${v.t.ink}; font-size: 15px`)}>اقفل</button>
+</section>
+</div>
+</>)}
 {(v.profileOpen) && (<>
 <div style={css("position: absolute; inset: 0; z-index: 12")}>
 <button className="fade" onClick={v.closeProfile} aria-label="اقفل" style={css("position: absolute; inset: 0; border: none; background: rgba(0,0,0,0.6); padding: 0")}></button>
@@ -3245,7 +3403,7 @@ class Component extends React.Component {
         <input name="name" autoComplete="name" value={v.pfName} onChange={v.onPfName} placeholder="اسمك" maxLength="60" style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px`)} />
 </label>
 <label style={css(`display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: ${v.t.mute}`)}>اسم المعرض
-        <input name="showroom" autoComplete="organization" value={v.pfShowroom} onChange={v.onPfShowroom} placeholder="بيظهر على الإيصال، مثلاً: معرض طارق" maxLength="60" style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px`)} />
+        <input name="showroom" autoComplete="organization" value={v.pfShowroom} onChange={v.onPfShowroom} placeholder="بيظهر على الإيصال، مثلاً: معرض النور" maxLength="60" style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px`)} />
 </label>
 <label style={css(`display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: ${v.t.mute}`)}>موبايل / واتساب
         <input name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={v.pfPhone} onChange={v.onPfPhone} placeholder="01012345678" style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.pfPhoneBd}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px; text-align: left`)} />
@@ -3253,7 +3411,7 @@ class Component extends React.Component {
 <label style={css(`display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: ${v.t.mute}`)}>المدينة
         <select name="city" value={v.pfCity} onChange={v.onPfCity} style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 12px; font-family: 'Alexandria', sans-serif; font-size: 16px`)}>
 <option value="">اختار مدينتك</option>
-{(v.cities || []).map((ct, i38) => (<React.Fragment key={i38}>
+{(v.cities || []).map((ct, i43) => (<React.Fragment key={i43}>
 <option value={ct}>{ct}</option>
 </React.Fragment>))}
 </select>
@@ -3292,13 +3450,13 @@ class Component extends React.Component {
 <span style={css("flex: 1; min-width: 0; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{v.menuAcc.label}</span>
 </button>
 <div style={css("margin-top: 10px; display: flex; flex-direction: column; overflow-y: auto; min-height: 0")}>
-{(v.menuItems || []).map((m, i39) => (<React.Fragment key={i39}>
+{(v.menuItems || []).map((m, i44) => (<React.Fragment key={i44}>
 <button className="press fu" onClick={m.go} style={css(`flex: none; min-height: 50px; margin-top: ${m.gap}px; display: flex; align-items: center; background: none; border: none; color: ${v.t.ink}; text-align: right; padding: 0 12px; font-size: 16px; animation-delay: ${m.delay}s`)}>{m.label}</button>
 </React.Fragment>))}
 </div>
 <div style={css("margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; gap: 10px")}>
 <div role="radiogroup" aria-label="نوع الحساب" style={css(`display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: ${v.t.soft}`)}>
-{(v.roleSeg || []).map((rs, i40) => (<React.Fragment key={i40}>
+{(v.roleSeg || []).map((rs, i45) => (<React.Fragment key={i45}>
 <button className="press" role="radio" aria-checked={rs.sel} onClick={rs.pick} style={css(`height: 36px; border-radius: 9px; border: none; background: ${rs.bg}; color: ${rs.fg}; font-size: 13px; font-weight: 500`)}>{rs.label}</button>
 </React.Fragment>))}
 </div>
@@ -3308,6 +3466,7 @@ class Component extends React.Component {
 <span style={css(`position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: ${v.swKnob}; transform: translateX(${v.knobX}px); transition: transform .25s ease`)}></span>
 </button>
 </div>
+<p style={css(`margin: 4px 0 0; padding: 0 12px; font-size: 11px; line-height: 1.7; color: ${v.t.mute}`)}>سعرلي، صمّمه وبرمجه محمد طارق</p>
 </div>
 </nav>
 </div>
@@ -3324,7 +3483,7 @@ class Component extends React.Component {
 <button className="press" onClick={v.goCompare} style={css(`height: 56px; padding: 0 30px; border-radius: 14px; border: 1px solid ${v.t.ink}; background: none; color: ${v.t.ink}; font-size: 17px; font-weight: 500`)}>قارن عربيات</button>
 </div>
 <div style={css("display: flex; gap: 64px; margin-top: 28px")}>
-{(v.deskStats || []).map((ds, i41) => (<React.Fragment key={i41}>
+{(v.deskStats || []).map((ds, i46) => (<React.Fragment key={i46}>
 <div style={css("display: flex; flex-direction: column; gap: 4px")}>
 <span className="num" data-count={ds.n} style={css("font-size: 40px; font-weight: 200")}>{ds.n}</span>
 <span style={css(`font-size: 14px; color: ${v.t.mute}`)}>{ds.label}</span>
@@ -3341,7 +3500,7 @@ class Component extends React.Component {
 {(v.didYouMean) && (<>
 <p aria-live="polite" style={css(`margin: 0 8px; font-size: 14px; color: ${v.t.mute}`)}>قصدك <span style={css(`color: ${v.t.ink}`)}>{v.didYouMean}</span>؟</p>
 </>)}
-{(v.results || []).map((r, i42) => (<React.Fragment key={i42}>
+{(v.results || []).map((r, i47) => (<React.Fragment key={i47}>
 <div style={css(`min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid ${v.t.line}`)}>
 <div style={css("display: flex; flex-direction: column; gap: 3px")}>
 <span style={css("font-size: 16px")}>{r.name}</span>
@@ -3363,7 +3522,7 @@ class Component extends React.Component {
 <span style={css(`font-size: 14px; color: ${v.t.mute}`)}>تغييرات أسعار الزيرو، ولقطات نزلت أرخص من السوق</span>
 </div>
 <div style={css("display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px")}>
-{(v.deskMarket || []).map((dm, i43) => (<React.Fragment key={i43}>
+{(v.deskMarket || []).map((dm, i48) => (<React.Fragment key={i48}>
 <button data-reveal="" className="press" onClick={dm.go} style={css(`min-height: 140px; padding: 20px; border-radius: 18px; border: 1px solid ${v.t.line}; background: ${v.t.soft}; color: ${v.t.ink}; text-align: right; display: flex; flex-direction: column; justify-content: space-between; gap: 14px`)}>
 <span style={css("display: flex; flex-direction: column; gap: 6px")}>
 <span style={css("font-size: 16px; font-weight: 500; line-height: 1.5")}>{dm.name}</span>
@@ -3383,7 +3542,7 @@ class Component extends React.Component {
 <button className="press" onClick={v.openZero} style={css(`background: none; border: none; color: ${v.t.ink}; font-size: 15px; padding: 0; min-height: 40px; text-decoration: underline`)}>كل الأسعار ←</button>
 </div>
 <div style={css("display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px")}>
-{(v.deskZero || []).map((dz, i44) => (<React.Fragment key={i44}>
+{(v.deskZero || []).map((dz, i49) => (<React.Fragment key={i49}>
 <button data-reveal="" className="press" onClick={dz.go} style={css(`min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: none; border: none; border-bottom: 1px solid ${v.t.line}; color: ${v.t.ink}; padding: 0; text-align: right`)}>
 <span style={css("font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{dz.name}</span>
 <span className="num" style={css("flex: none; font-size: 16px; direction: ltr")}>{dz.price}</span>
@@ -3394,7 +3553,7 @@ class Component extends React.Component {
 {(v.deskSaved) && (<>
 <section data-reveal="" aria-labelledby="dk-mine" style={css("display: flex; flex-direction: column")}>
 <h2 id="dk-mine" style={css("margin: 0 0 10px; font-size: 30px; font-weight: 600")}>تسعيراتك</h2>
-{(v.recent || []).map((rc, i45) => (<React.Fragment key={i45}>
+{(v.recent || []).map((rc, i50) => (<React.Fragment key={i50}>
 <button className="press" onClick={rc.go} style={css(`min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: none; border: none; border-bottom: 1px solid ${v.t.line}; color: ${v.t.ink}; padding: 0; text-align: right`)}>
 <span style={css("font-size: 15px")}>{rc.name} <span style={css(`color: ${rc.noteFg}; font-size: 13px; margin-right: 10px`)}>{rc.note}</span></span>
 <span className="num" style={css("font-size: 16px; direction: ltr")}>{rc.range}</span>
@@ -3405,7 +3564,7 @@ class Component extends React.Component {
 <section data-reveal="" aria-labelledby="dk-how" style={css("display: flex; flex-direction: column; gap: 22px")}>
 <h2 id="dk-how" style={css("margin: 0; font-size: 30px; font-weight: 600")}>بيشتغل إزاي</h2>
 <ol style={css("margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px")}>
-{(v.deskHow || []).map((hw, i46) => (<React.Fragment key={i46}>
+{(v.deskHow || []).map((hw, i51) => (<React.Fragment key={i51}>
 <li data-reveal="" style={css(`padding: 24px; border-radius: 18px; border: 1px solid ${v.t.line}; display: flex; flex-direction: column; gap: 10px`)}>
 <span className="num" style={css(`font-size: 15px; color: ${v.t.ac}`)}>{hw.n}</span>
 <span style={css("font-size: 18px; font-weight: 600")}>{hw.title}</span>
@@ -3424,7 +3583,7 @@ class Component extends React.Component {
 <div role="row" style={css(`display: grid; grid-template-columns: minmax(0, 1fr) 160px 160px; gap: 16px; padding: 0 0 10px; border-bottom: 1px solid ${v.t.line2}; font-size: 13px; color: ${v.t.mute}`)}>
 <span role="columnheader">العربية</span><span role="columnheader">الإعلانات المستعملة</span><span role="columnheader" style={css("text-align: left")}>سعر الزيرو</span>
 </div>
-{(v.zeroAll || []).map((za, i47) => (<React.Fragment key={i47}>
+{(v.zeroAll || []).map((za, i52) => (<React.Fragment key={i52}>
 <button className="press" role="row" onClick={za.go} style={css(`min-height: 58px; display: grid; grid-template-columns: minmax(0, 1fr) 160px 160px; align-items: center; gap: 16px; background: none; border: none; border-bottom: 1px solid ${v.t.line}; color: ${v.t.ink}; padding: 0; text-align: right`)}>
 <span role="cell" style={css("font-size: 15px")}>{za.name}</span>
 <span role="cell" className="num" style={css(`font-size: 14px; color: ${v.t.mute}`)}>{za.n}</span>
@@ -3444,7 +3603,7 @@ class Component extends React.Component {
 <span style={css(`font-size: 13px; color: ${v.t.mute}`)}>مقارنة بالرينج لعربية فابريكا</span>
 </div>
 <div role="table" aria-labelledby="dk-cmp" style={css("display: flex; flex-direction: column")}>
-{(v.deskComps || []).map((dc, i48) => (<React.Fragment key={i48}>
+{(v.deskComps || []).map((dc, i53) => (<React.Fragment key={i53}>
 <button className="press" role="row" onClick={dc.go} style={css(`min-height: 58px; display: grid; grid-template-columns: minmax(0, 1fr) 180px 130px 90px; align-items: center; gap: 16px; background: none; border: none; border-bottom: 1px solid ${v.t.line}; color: ${v.t.ink}; padding: 0; text-align: right`)}>
 <span role="cell" style={css("font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{dc.name}</span>
 <span role="cell" style={css(`font-size: 13px; color: ${v.t.mute}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`)}>{dc.sub}</span>
@@ -3457,7 +3616,7 @@ class Component extends React.Component {
 </>)}
 <footer data-reveal="" className="site-foot" style={css(`display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 28px 0 8px; max-width: 1200px; width: 100%; margin: 0 auto; box-sizing: border-box; border-top: 1px solid ${v.t.line}; color: ${v.t.mute}; font-size: 13px`)}>
 <span translate="no" style={css(`font-family: 'Aref Ruqaa', serif; font-size: 30px; font-weight: 700; color: ${v.t.ink}`)}>سعرلي</span>
-<span>الأسعار من إعلانات حقيقية بتتحدث كل يوم. السعر تقديري، اتأكد من العربية بنفسك قبل ما تشتري.</span>
+<span style={css("display: flex; flex-direction: column; gap: 4px")}><span>الأسعار من إعلانات حقيقية بتتحدث كل يوم. السعر تقديري، اتأكد من العربية بنفسك قبل ما تشتري.</span><span>صمّمه وبرمجه محمد طارق</span></span>
 </footer>
 </div>
 </>)}

@@ -1306,6 +1306,98 @@ input[type=checkbox]:checked{transform:scale(1.12)}
 </div>
 </sc-if>
 
+<sc-if value="{{ tourOn }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 14; display: flex; align-items: flex-end; justify-content: center">
+  <div class="fade" aria-hidden="true" style="position: absolute; inset: 0; background: rgba(0,0,0,0.62)"></div>
+  <section class="rise" role="dialog" aria-modal="true" aria-labelledby="tr-t" style="position: relative; width: 100%; max-width: 440px; background: {{ t.bg }}; border-radius: 22px 22px 0 0; padding: 26px 24px max(22px, env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; gap: 18px">
+    <div key="{{ tr.k }}" class="fu" style="display: flex; flex-direction: column; gap: 14px; min-height: 196px">
+      <sc-if value="{{ tr.tag }}" hint-placeholder-val="{{ true }}"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M6 28V10a4 4 0 0 1 4-4h18l22 22-22 22L6 28z" stroke="{{ t.ink }}" stroke-width="2.2" fill="none" stroke-linejoin="round"></path><circle cx="17" cy="17" r="4" fill="{{ t.ac }}"></circle></svg></sc-if><sc-if value="{{ tr.cam }}" hint-placeholder-val="{{ false }}"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M6 18h10l4-6h16l4 6h10v26H6z" stroke="{{ t.ink }}" stroke-width="2.2" fill="none" stroke-linejoin="round"></path><circle cx="28" cy="31" r="8" stroke="{{ t.ac }}" stroke-width="2.4" fill="none"></circle></svg></sc-if><sc-if value="{{ tr.list }}" hint-placeholder-val="{{ false }}"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="8" width="40" height="40" rx="6" stroke="{{ t.ink }}" stroke-width="2.2" fill="none"></rect><path d="M16 20h24M16 28h24M16 36h14" stroke="{{ t.ink }}" stroke-width="2.2" stroke-linecap="round"></path><circle cx="40" cy="36" r="3.5" fill="{{ t.ac }}"></circle></svg></sc-if><sc-if value="{{ tr.chart }}" hint-placeholder-val="{{ false }}"><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M8 46h40" stroke="{{ t.ink }}" stroke-width="2.2" stroke-linecap="round"></path><path d="M10 38l10-10 8 6 16-18" stroke="{{ t.ac }}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="44" cy="16" r="3" fill="{{ t.ac }}"></circle></svg></sc-if>
+      <span class="num" style="font-size: 12px; color: {{ t.mute }}">{{ tr.count }}</span>
+      <h2 id="tr-t" style="margin: 0; font-size: 24px; font-weight: 600; line-height: 1.35">{{ tr.title }}</h2>
+      <p style="margin: 0; font-size: 15px; line-height: 1.85; color: {{ t.mute }}">{{ tr.text }}</p>
+    </div>
+    <div aria-hidden="true" style="display: flex; gap: 6px">
+      <sc-for list="{{ tr.dots }}" as="dt" hint-placeholder-count="4"><span style="height: 7px; width: {{ dt.w }}px; border-radius: 4px; background: {{ dt.bg }}; transition: width .3s ease, background .3s ease"></span></sc-for>
+    </div>
+    <div style="display: flex; align-items: center; gap: 10px">
+      <button class="press" onClick="{{ tr.goNext }}" style="flex: 1; height: 52px; border-radius: 14px; border: none; background: {{ t.ac }}; color: #FFFFFF; font-size: 16px; font-weight: 600">{{ tr.next }}</button>
+      <sc-if value="{{ tr.back }}" hint-placeholder-val="{{ false }}"><button class="press" onClick="{{ tr.goBack }}" style="flex: none; height: 52px; padding: 0 18px; border-radius: 14px; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.ink }}; font-size: 15px">رجوع</button></sc-if>
+    </div>
+    <button class="press" onClick="{{ tr.later }}" style="align-self: center; min-height: 36px; padding: 0 10px; border: none; background: none; color: {{ t.mute }}; font-size: 13px">بعدين</button>
+  </section>
+</div>
+</sc-if>
+
+<sc-if value="{{ adminOn }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 13">
+  <button class="fade" onClick="{{ closeAdmin }}" aria-label="اقفل" style="position: absolute; inset: 0; border: none; background: rgba(0,0,0,0.6); padding: 0"></button>
+  <section class="rise" role="dialog" aria-modal="true" aria-labelledby="ad-t" style="position: absolute; left: 0; right: 0; bottom: 0; max-height: 94%; overflow-y: auto; overscroll-behavior: contain; background: {{ t.bg }}; border-radius: 22px 22px 0 0; padding: 10px 20px max(24px, env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; gap: 18px; max-width: 760px; margin: 0 auto">
+    <span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: {{ t.line2 }}"></span>
+    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px">
+      <h2 id="ad-t" style="margin: 0; font-size: 20px; font-weight: 600">لوحة الإدارة</h2>
+      <button class="press" onClick="{{ refreshAdmin }}" style="min-height: 36px; padding: 0 12px; border-radius: 10px; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.ink }}; font-size: 13px">حدّث</button>
+    </div>
+    <sc-if value="{{ ad.busy }}" hint-placeholder-val="{{ false }}"><p role="status" style="margin: 0; color: {{ t.mute }}; font-size: 14px">بنجيب الأرقام…</p></sc-if>
+    <sc-if value="{{ ad.hasErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; color: {{ t.warn }}; font-size: 14px">{{ ad.err }}</p></sc-if>
+    <sc-if value="{{ ad.ready }}" hint-placeholder-val="{{ true }}">
+      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px">
+        <sc-for list="{{ ad.stats }}" as="sx" hint-placeholder-count="6">
+          <div style="padding: 14px; border-radius: 14px; background: {{ t.soft }}; display: flex; flex-direction: column; gap: 6px">
+            <span style="font-size: 12px; color: {{ t.mute }}">{{ sx.label }}</span>
+            <span class="num" style="font-size: 24px; font-weight: 500">{{ sx.val }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <section aria-label="الزوار في آخر 14 يوم" style="display: flex; flex-direction: column; gap: 10px">
+        <span style="font-size: 13px; color: {{ t.mute }}">الزوار في آخر 14 يوم</span>
+        <div dir="ltr" style="display: flex; align-items: flex-end; gap: 4px; height: 110px">
+          <sc-for list="{{ ad.days }}" as="dy" hint-placeholder-count="14">
+            <div title="{{ dy.tip }}" style="flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px">
+              <span class="num" style="font-size: 10px; color: {{ t.mute }}">{{ dy.n }}</span>
+              <span style="width: 100%; height: {{ dy.h }}%; border-radius: 3px 3px 0 0; background: {{ dy.bg }}"></span>
+              <span class="num" style="font-size: 10px; color: {{ t.mute }}">{{ dy.lab }}</span>
+            </div>
+          </sc-for>
+        </div>
+      </section>
+      <section aria-label="الحسابات" style="display: flex; flex-direction: column">
+        <span style="font-size: 13px; color: {{ t.mute }}; padding-bottom: 6px">الحسابات</span>
+        <sc-if value="{{ ad.hasUsers }}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{ ad.users }}" as="au" hint-placeholder-count="3">
+            <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid {{ t.line }}">
+              <div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+                <span style="font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ au.who }}</span>
+                <span style="font-size: 12px; color: {{ t.mute }}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ au.sub }}</span>
+              </div>
+              <div style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px">
+                <span class="num" style="font-size: 12px">{{ au.last }}</span>
+                <span class="num" style="font-size: 12px; color: {{ t.mute }}">{{ au.meta }}</span>
+              </div>
+            </div>
+          </sc-for>
+        </sc-if>
+      </section>
+      <section aria-label="آخر الزيارات" style="display: flex; flex-direction: column">
+        <span style="font-size: 13px; color: {{ t.mute }}; padding-bottom: 6px">آخر الزيارات</span>
+        <sc-for list="{{ ad.recent }}" as="ar2" hint-placeholder-count="4">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid {{ t.line }}">
+            <div style="min-width: 0; display: flex; flex-direction: column; gap: 3px">
+              <span style="font-size: 14px; display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap"><sc-if value="{{ ar2.live }}" hint-placeholder-val="{{ false }}"><i aria-label="فاتح دلوقتي" style="flex: none; width: 7px; height: 7px; border-radius: 50%; background: {{ t.ac }}"></i></sc-if>{{ ar2.who }}</span>
+              <span style="font-size: 12px; color: {{ t.mute }}">{{ ar2.meta }}</span>
+            </div>
+            <div style="flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 3px">
+              <span class="num" style="font-size: 12px">{{ ar2.at }}</span>
+              <span class="num" style="font-size: 12px; color: {{ t.mute }}">{{ ar2.dur }}</span>
+            </div>
+          </div>
+        </sc-for>
+      </section>
+    </sc-if>
+    <button class="press" onClick="{{ closeAdmin }}" style="height: 48px; border-radius: 14px; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.ink }}; font-size: 15px">اقفل</button>
+  </section>
+</div>
+</sc-if>
+
 <sc-if value="{{ profileOpen }}" hint-placeholder-val="{{ false }}">
 <div style="position: absolute; inset: 0; z-index: 12">
   <button class="fade" onClick="{{ closeProfile }}" aria-label="اقفل" style="position: absolute; inset: 0; border: none; background: rgba(0,0,0,0.6); padding: 0"></button>
@@ -1333,7 +1425,7 @@ input[type=checkbox]:checked{transform:scale(1.12)}
         <input name="name" autocomplete="name" value="{{ pfName }}" onChange="{{ onPfName }}" placeholder="اسمك" maxlength="60" style="height: 50px; border-radius: 12px; border: 1px solid {{ t.line2 }}; background: {{ t.soft }}; color: {{ t.ink }}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px">
       </label>
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{ t.mute }}">اسم المعرض
-        <input name="showroom" autocomplete="organization" value="{{ pfShowroom }}" onChange="{{ onPfShowroom }}" placeholder="بيظهر على الإيصال، مثلاً: معرض طارق" maxlength="60" style="height: 50px; border-radius: 12px; border: 1px solid {{ t.line2 }}; background: {{ t.soft }}; color: {{ t.ink }}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px">
+        <input name="showroom" autocomplete="organization" value="{{ pfShowroom }}" onChange="{{ onPfShowroom }}" placeholder="بيظهر على الإيصال، مثلاً: معرض النور" maxlength="60" style="height: 50px; border-radius: 12px; border: 1px solid {{ t.line2 }}; background: {{ t.soft }}; color: {{ t.ink }}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px">
       </label>
       <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: {{ t.mute }}">موبايل / واتساب
         <input name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" value="{{ pfPhone }}" onChange="{{ onPfPhone }}" placeholder="01012345678" style="height: 50px; border-radius: 12px; border: 1px solid {{ pfPhoneBd }}; background: {{ t.soft }}; color: {{ t.ink }}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px; text-align: left">
@@ -1398,6 +1490,7 @@ input[type=checkbox]:checked{transform:scale(1.12)}
           <span style="position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%; background: {{ swKnob }}; transform: translateX({{ knobX }}px); transition: transform .25s ease"></span>
         </button>
       </div>
+      <p style="margin: 4px 0 0; padding: 0 12px; font-size: 11px; line-height: 1.7; color: {{ t.mute }}">سعرلي، صمّمه وبرمجه محمد طارق</p>
     </div>
   </nav>
 </div>
@@ -1557,7 +1650,7 @@ input[type=checkbox]:checked{transform:scale(1.12)}
 
   <footer data-reveal="" class="site-foot" style="display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 28px 0 8px; max-width: 1200px; width: 100%; margin: 0 auto; box-sizing: border-box; border-top: 1px solid {{ t.line }}; color: {{ t.mute }}; font-size: 13px">
     <span translate="no" style="font-family: 'Aref Ruqaa', serif; font-size: 30px; font-weight: 700; color: {{ t.ink }}">سعرلي</span>
-    <span>الأسعار من إعلانات حقيقية بتتحدث كل يوم. السعر تقديري، اتأكد من العربية بنفسك قبل ما تشتري.</span>
+    <span style="display: flex; flex-direction: column; gap: 4px"><span>الأسعار من إعلانات حقيقية بتتحدث كل يوم. السعر تقديري، اتأكد من العربية بنفسك قبل ما تشتري.</span><span>صمّمه وبرمجه محمد طارق</span></span>
   </footer>
 </div>
 </sc-if>
@@ -2029,6 +2122,15 @@ class Component extends DCLogic {
   }
   componentDidMount() {
     if (this.state.screen === 'result' || this.state.screen === 'home') this.count();
+    var me = this, seenTour = false;
+    try { seenTour = !!localStorage.getItem('sa3.tour'); } catch (e) { seenTour = true; }
+    if (!seenTour) {
+      var waitSplash = setInterval(function () {
+        if (document.getElementById('splash')) return;
+        clearInterval(waitSplash);
+        setTimeout(function () { if (me.state.tour == null && !me.state.menu && !me.state.login) me.setState({ tour: 0 }); }, 450);
+      }, 300);
+    }
     // the phone's back button steps back inside the app (closes what's open, then the previous screen);
     // on the home screen with nothing open it asks for a second press before leaving
     var self = this;
@@ -2046,12 +2148,26 @@ class Component extends DCLogic {
     } catch (e) { /* design canvas */ }
   }
   componentWillUnmount() { if (this._onPop) window.removeEventListener('popstate', this._onPop); }
+  // the owner's page: who opened the app, when, and for how long
+  openAdmin() {
+    var self = this;
+    if (!Component.adminReport) return;
+    this.setState({ admin: { busy: true }, menu: false });
+    Component.adminReport().then(function (d) { self.setState({ admin: { data: d } }); },
+      function (e) { self.setState({ admin: { err: e && e.status === 403 ? 'الصفحة دي لصاحب التطبيق بس.' : 'ماقدرناش نجيب الأرقام، جرّب تاني.' } }); });
+  }
+  endTour() {
+    try { localStorage.setItem('sa3.tour', '1'); } catch (e) { /* private mode */ }
+    this.setState({ tour: null });
+  }
   backStep() {
     var S = this.state;
     if (S.shotPick) { this.setState({ shotPick: null }); return true; }
     if (S.myOpen) { this.setState({ myOpen: null, myDel: false }); return true; }
     if (S.sheet) { this.setState({ sheet: null, picker: null, item: null }); return true; }
     if (S.login) { if (this._waCtl) this._waCtl.stop = true; this.setState({ login: null, wa: null }); return true; }
+    if (S.tour != null) { this.endTour(); return true; }
+    if (S.admin) { this.setState({ admin: null }); return true; }
     if (S.profile) { this.setState({ profile: false, pf: null }); return true; }
     if (S.receipt) { this.setState({ receipt: false }); return true; }
     if (S.menu) { this.setState({ menu: false }); return true; }
@@ -3033,8 +3149,9 @@ class Component extends DCLogic {
       { label: 'سعر الزيرو', go: function () { openZp(); } },
       { label: 'تسعيراتي', gap: 14, go: function () { self.setState({ menu: false, more: true }); self.go('home', 'b'); } },
       { label: 'عربياتي', go: function () { openGarage(); } },
-      { label: 'تنبيهاتي', go: function () { if (!me) return needLogin('alerts', { kind: 'alerts' }); self.setState({ menu: false, sheet: 'alerts' }); } }
-    ].filter(function (m) { return isDealer || m.label !== 'عربياتي'; }).map(function (m, i) { m.delay = (0.05 + i * 0.04).toFixed(2); m.gap = m.gap || 0; return m; });
+      { label: 'تنبيهاتي', go: function () { if (!me) return needLogin('alerts', { kind: 'alerts' }); self.setState({ menu: false, sheet: 'alerts' }); } },
+      { label: 'إزاي تستخدم سعرلي', gap: 14, go: function () { self.setState({ menu: false, tour: 0 }); } }
+    ].concat(A.admin ? [{ label: 'لوحة الإدارة', go: function () { self.openAdmin(); } }] : []).filter(function (m) { return isDealer || m.label !== 'عربياتي'; }).map(function (m, i) { m.delay = (0.05 + i * 0.04).toFixed(2); m.gap = m.gap || 0; return m; });
     var roleSeg = [['dealer', 'معرض / تاجر'], ['user', 'مستخدم عادي']].map(function (r) {
       var on = (r[0] === 'dealer') === isDealer;
       return { label: r[1], sel: on ? 'true' : 'false', bg: on ? t.ink : 'transparent', fg: on ? t.bg : t.mute, pick: function () { if (!on) setRole(r[0]); } };
@@ -3385,6 +3502,50 @@ class Component extends DCLogic {
       initial: (displayName || (me && me.email) || '؟').trim().charAt(0).toUpperCase(),
       profileOpen: !!S.profile && !!me,
       closeProfile: function () { self.setState({ profile: false, pf: null }); },
+      tourOn: S.tour != null,
+      tr: S.tour == null ? {} : (function () {
+        var steps = [["سعّر أي عربية في دقيقة", "اختار الماركة والموديل والسنة واكتب العداد، وخد سعرها من آلاف الإعلانات اللي بتتحدث كل يوم.", "tag"], ["صوّرها وسيب الباقي علينا", "ارفع صور العربية بأي عدد: بنعرف الموديل، نقرا العداد، ونطلّعلك تقرير بحالتها والعيوب اللي باينة.", "cam"], ["عربياتي", "احفظ عربيات معرضك بسعرها وحالتها وصورها، واكتب لأي واحدة إعلان جاهز للنشر بدوسة.", "list"], ["السوق قدامك", "أسعار الزيرو، والعربيات اللي سعرها طلع أو نزل، في مكان واحد.", "chart"]], i = Math.min(S.tour, steps.length - 1), st = steps[i], last = i === steps.length - 1;
+        return { title: st[0], text: st[1], k: 'tr' + i, tag: st[2] === 'tag', cam: st[2] === 'cam', list: st[2] === 'list', chart: st[2] === 'chart',
+          count: (i + 1) + ' من ' + steps.length, next: last ? 'يلا نبدأ' : 'التالي', back: i > 0,
+          dots: steps.map(function (x, j) { return { w: j === i ? 22 : 7, bg: j === i ? t.ac : t.line2 }; }),
+          goNext: function () { if (last) self.endTour(); else self.setState({ tour: i + 1 }); },
+          goBack: function () { self.setState({ tour: Math.max(0, i - 1) }); },
+          later: function () { self.endTour(); } };
+      })(),
+      adminOn: !!S.admin,
+      ad: !S.admin ? {} : (function () {
+        var a = S.admin, d = a.data;
+        var dur = function (sec) { sec = Math.max(0, Math.round(sec || 0)); return sec < 60 ? sec + ' ث' : sec < 3600 ? Math.floor(sec / 60) + ' د ' + (sec % 60) + ' ث' : Math.floor(sec / 3600) + ' س ' + Math.floor(sec % 3600 / 60) + ' د'; };
+        var when = function (iso) {
+          if (!iso) return '';
+          var f = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+          var p = {}; f.formatToParts(new Date(iso)).forEach(function (x) { p[x.type] = x.value; });
+          var q = {}; f.formatToParts(new Date()).forEach(function (x) { q[x.type] = x.value; });
+          var y = {}; f.formatToParts(new Date(Date.now() - 864e5)).forEach(function (x) { y[x.type] = x.value; });
+          var day = p.day + '/' + p.month, hm = p.hour + ':' + p.minute;
+          return (p.day === q.day && p.month === q.month ? 'النهارده' : p.day === y.day && p.month === y.month ? 'امبارح' : day) + ' ' + hm;
+        };
+        if (!d) return { busy: !!a.busy, err: a.err || '', hasErr: !!a.err };
+        var max = Math.max.apply(null, d.days.map(function (x) { return x.visitors; }).concat([1]));
+        return {
+          busy: false, hasErr: false, ready: true,
+          stats: [['فاتحين دلوقتي', String(d.now)], ['زوار النهارده', String(d.today.visitors)], ['زيارات النهارده', String(d.today.visits)],
+                  ['متوسط القعدة النهارده', dur(d.today.avg_seconds)], ['حسابات دخلت النهارده', String(d.today.accounts)], ['كل الزوار من الأول', String(d.total.visitors)]]
+                  .map(function (x) { return { label: x[0], val: x[1] }; }),
+          days: d.days.map(function (x) { return { h: Math.max(3, Math.round(x.visitors / max * 100)), bg: x.visitors ? t.ac : t.line2, lab: x.day.slice(8), tip: x.day + ': ' + x.visitors + ' زائر، ' + x.visits + ' زيارة', n: x.visitors ? String(x.visitors) : '' }; }),
+          users: d.users.map(function (u) {
+            return { who: u.name || u.email || 'حساب', sub: [u.showroom, u.role === 'user' ? 'مشتري' : u.role === 'dealer' ? 'معرض' : '', u.name ? u.email : ''].filter(Boolean).join('، '),
+              last: when(u.last), meta: u.visits + ' زيارة، ' + dur(u.seconds) };
+          }),
+          hasUsers: d.users.length > 0,
+          recent: d.recent.map(function (r) {
+            return { who: r.name || r.email || ('زائر ' + r.device), at: when(r.at), dur: dur(r.seconds), live: !!r.live,
+              meta: r.screens + ' شاشة، ' + (r.mobile ? 'موبايل' : 'كمبيوتر') + (r.pwa ? '، من التطبيق' : '، من المتصفح') };
+          })
+        };
+      })(),
+      closeAdmin: function () { self.setState({ admin: null }); },
+      refreshAdmin: function () { self.openAdmin(); },
       profileKey: function (e) { if (e.key === 'Escape') self.setState({ profile: false, pf: null }); },
       pfHasPhoto: !!P.avatar, pfNoPhoto: !P.avatar, pfPhoto: P.avatar || '',
       pfTitle: P.showroom || displayName || 'حسابك', userEmail: me ? me.email : '',

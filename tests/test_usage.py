@@ -1,5 +1,9 @@
 import uuid
-from tests.test_pricing import db  # noqa: F401,E402  (the shared database fixture)
+import pytest  # noqa: E402
+
+from tests.test_pricing import URL, db  # noqa: F401,E402  (the shared database fixture)
+
+pytestmark = pytest.mark.skipif(not URL, reason="set TEST_DATABASE_URL to run")
 
 from sa3arly import secure, usage
 

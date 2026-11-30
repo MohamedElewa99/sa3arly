@@ -57,12 +57,13 @@ async function setUser(session) {
   const viaPhone = u && /@phone\.sa3arly\.app$/.test(u.email || '');
   auth.user = u ? { id: u.id, email: viaPhone ? ((u.user_metadata && u.user_metadata.phone) || '') : u.email, name: (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || '' } : null;
   auth.token = session ? session.access_token : null;
-  if (!auth.user) { auth.items = []; auth.profile = null; auth.garage = []; auth.garageReady = false; refresh(); return; }
+  if (!auth.user) { auth.items = []; auth.profile = null; auth.admin = false; auth.garage = []; auth.garageReady = false; refresh(); return; }
   if (was === auth.user.id) return;
   // clean the auth code out of the address bar after a redirect
   if (/[?&](code|error)=/.test(location.search)) history.replaceState(null, '', location.pathname);
   await load();
   await firstProfile(u);
+  track('who');
   if (app && app.onSignedIn) app.onSignedIn();
   refresh();
 }
@@ -81,7 +82,7 @@ async function load() {
   await Promise.all([
     call('GET', '/api/saved').then((d) => { auth.items = d.items || []; }).catch(() => {}),
     call('GET', '/api/garage').then((d) => { auth.garage = d.items || []; auth.garageReady = true; }).catch(() => {}),
-    call('GET', '/api/profile').then((d) => { auth.profile = d.profile || {}; auth.cities = d.cities || []; }).catch(() => {}),
+    call('GET', '/api/profile').then((d) => { auth.profile = d.profile || {}; auth.cities = d.cities || []; auth.admin = !!d.admin; }).catch(() => {}),
   ]);
 }
 
@@ -143,11 +144,51 @@ function newPass(password) {
 // first sign-in after sign-up: what he typed (role, name, showroom, phone) becomes the profile. The server checks every field again.
 async function firstProfile(u) {
   const m = (u && u.user_metadata) || {};
-  if (!m.role || (auth.profile && auth.profile.role)) return;
-  const f = { role: m.role };
-  for (const k of ['name', 'showroom', 'phone']) if (typeof m[k] === 'string' && m[k]) f[k] = m[k].slice(0, 60);
-  try { await saveProfile(f); } catch (e) { /* he can fill it later from the profile screen */ }
+  const p = auth.profile || {};
+  const f = {};
+  if (m.role && !p.role) f.role = m.role;
+  // every field he typed when he made the account and that the profile does not have yet
+  for (const k of ['name', 'showroom', 'phone']) if (typeof m[k] === 'string' && m[k] && !p[k]) f[k] = m[k].slice(0, 60);
+  if (!Object.keys(f).length) return;
+  try { await saveProfile(f); } catch (e) { console.warn('profile from sign-up not saved', e && e.status); }
 }
+
+// Usage for the owner's admin page: one visit per opening, pinged every 30 s while the app is on screen.
+// The token goes only with "start" and "who"; pings carry just the visit id. Never in the way of the app.
+const visit = { sid: null, dev: null, screens: 1, last: '', hiddenAt: 0 };
+function uuid() { return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); }); }
+function track(ev) {
+  try {
+    if (!visit.sid) return;
+    const body = JSON.stringify({ sid: visit.sid, dev: visit.dev, ev, screens: visit.screens,
+      pwa: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, mobile: matchMedia('(max-width: 767px)').matches });
+    if (ev === 'ping' && document.visibilityState === 'hidden' && navigator.sendBeacon) { navigator.sendBeacon(API + '/api/track', new Blob([body], { type: 'application/json' })); return; }
+    const headers = { 'Content-Type': 'application/json' };
+    if (ev !== 'ping' && auth.token) headers.Authorization = 'Bearer ' + auth.token;
+    fetch(API + '/api/track', { method: 'POST', headers, body, keepalive: true }).catch(() => {});
+  } catch (e) { /* tracking never breaks the app */ }
+}
+export function startTracking() {
+  try {
+    visit.dev = localStorage.getItem('sa3.dev') || uuid();
+    localStorage.setItem('sa3.dev', visit.dev);
+  } catch (e) { visit.dev = uuid(); }
+  const begin = () => { visit.sid = uuid(); visit.screens = 1; track('start'); };
+  begin();
+  setInterval(() => {
+    const el = document.querySelector('[data-scr]');
+    const scr = el ? el.getAttribute('data-scr') + (document.querySelector('[role=dialog]') ? '+' : '') : '';
+    if (scr && scr !== visit.last) { if (visit.last) visit.screens += 1; visit.last = scr; }
+  }, 1500);
+  setInterval(() => { if (document.visibilityState === 'visible') track('ping'); }, 30000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') { visit.hiddenAt = Date.now(); track('ping'); }
+    else if (visit.hiddenAt && Date.now() - visit.hiddenAt > 30 * 60000) begin();       // back after half an hour: a new visit
+    else track('ping');
+  });
+}
+
+export async function adminReport() { return call('GET', '/api/admin'); }
 
 async function signOut() {
   if (sb) await sb.auth.signOut();

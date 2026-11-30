@@ -11,7 +11,8 @@ try {
   var d = document.documentElement;
   if (!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) && location.pathname === '/') {
     d.setAttribute('data-intro', 'on');
-    document.querySelector('#intro .skip').addEventListener('click', function () {
+    // no button: a tap anywhere on the intro ends it
+    document.getElementById('intro').addEventListener('click', function () {
       d.setAttribute('data-intro', 'skip');
       window.dispatchEvent(new Event('sa3-skip'));
     });
