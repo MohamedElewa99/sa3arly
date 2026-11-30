@@ -501,6 +501,21 @@ class Component extends React.Component {
     Component.adminReport().then(function (d) { self.setState({ admin: { data: d } }); },
       function (e) { self.setState({ admin: { err: e && e.status === 403 ? 'الصفحة دي لصاحب التطبيق بس.' : 'ماقدرناش نجيب الأرقام، جرّب تاني.' } }); });
   }
+  // بدل: one of my cars against the car a trader brings. The incoming car goes through the normal pricing steps.
+  startTrade(item) {
+    var S = this.state, stash = {};
+    if (S.mine) this.setState(Object.assign({ mine: null }, S.mine.stash));
+    this.setState({ trade: { item: item, agreed: null }, myOpen: null, myDel: false, ad: null,
+      paint: {}, ex: {}, exOther: false, mech: {}, mo: {}, oth: {}, extras: [], ai: null, vis: { busy: false, note: '' },
+      carSet: false, picked: {}, kmSet: false, agencyKm: 0, screen: 'car', dir: 'f', deskPage: null });
+  }
+  endTrade() { this.setState({ trade: null }); }
+  startMineFromFlow(cost) {
+    var S = this.state, stash = {};
+    Component.KEEP.concat(['extras', 'vis', 'ai']).forEach(function (k) { stash[k] = S[k]; });
+    this.setState({ mine: { id: null, stash: stash }, my: { price: '', status: 'available', notes: '', cost: cost ? Math.round(cost).toLocaleString('en-US') : '', exp: '' },
+      myBusy: false, screen: 'mysave', dir: 'f' });
+  }
   // the owner's month: sales, profit, loss
   openLedger(month) {
     var self = this, A = Component.auth;
@@ -541,6 +556,7 @@ class Component extends React.Component {
     if (S.tour != null) { this.endTour(); return true; }
     if (S.team) { this.setState({ team: null }); return true; }
     if (S.ledger) { this.setState({ ledger: null }); return true; }
+    if (S.trade && S.trade.agreed) { this.setState({ trade: Object.assign({}, S.trade, { agreed: null }) }); return true; }
     if (S.admin) { this.setState({ admin: null }); return true; }
     if (S.profile) { this.setState({ profile: false, pf: null }); return true; }
     if (S.receipt) { this.setState({ receipt: false }); return true; }
@@ -1502,6 +1518,7 @@ class Component extends React.Component {
         details: { paint: paintNames, repl: replNames, other: exNames, mech: mechNames,
           report: aiKeep ? { score: aiKeep.score, summary: aiKeep.summary, defects: aiKeep.defs.map(function (d) { return d.what; }) } : null,
           market: finalLo > 0 && finalHi > 0 ? { lo: finalLo, hi: finalHi } : null,
+          cond: mid > 0 ? { pct: Math.round((paintDed + replDed + exDed + aiDed) / mid * 1000) / 1000, mech: [mLo, mHi] } : null,
           raw: { ai: aiKeep, paint: st.paint, ex: st.ex, exOther: st.exOther, mech: st.mech, mo: st.mo, oth: st.oth, body: st.body, agencyKm: st.agencyKm } } };
       if (isBoss) { body.cost = myCostN || null; body.expenses = myExpN || null; }
       var id = st.mine && st.mine.id;
@@ -1516,6 +1533,20 @@ class Component extends React.Component {
       }, function () { self.setState({ myBusy: false }); self.flashMsg('ماتحفظتش، جرّب تاني'); });
     };
     var mo2 = S.myOpen;
+    // البدل: both cars priced now by the same engine, with their condition; the AI only explains
+    var TR = S.trade && S.trade.item;
+    var trade = !TR ? null : (function () {
+      var c = TR.car, live = Component.remoteQuote ? Component.remoteQuote(c, TR.km) : null;
+      var cond = (TR.details && TR.details.cond) || null, pct = cond ? cond.pct || 0 : 0, mech = cond && cond.mech ? (cond.mech[0] + cond.mech[1]) / 2 : 0;
+      var myLo = live ? r5(live.low * (1 - pct) - mech) : 0, myHi = live ? r5(live.high * (1 - pct) - mech) : 0;
+      var myMid = (myLo + myHi) / 2, theirMid = (finalLo + finalHi) / 2, theirBuy = r5(theirMid - S.margin);
+      var ask = TR.price || 0;
+      var dir = function (v) { return v === 0 ? 'من غير فرق' : v > 0 ? 'هو يدفعلك ' + fmt(v) + ' ج' : 'انت تدفعله ' + fmt(-v) + ' ج'; };
+      var mkt = live ? r5(myMid - theirMid) : null, deal = r5((ask || myMid) - theirBuy);
+      return { name: carName(c) + (c.trim ? ' ' + c.trim : '') + '، ' + fmt(TR.km) + ' كم', ask: ask, live: !!live, waiting: !live && !!(Component.quoteLoading && Component.quoteLoading(c, TR.km)),
+        myLo: myLo, myHi: myHi, myMid: myMid, theirLo: finalLo, theirHi: finalHi, theirMid: theirMid, theirBuy: theirBuy,
+        mkt: mkt, deal: deal, mktTxt: mkt == null ? 'بنجيب سعر عربيتك…' : dir(mkt), dealTxt: dir(deal), condKnown: !!cond };
+    })();
     var myRows = !mo2 ? [] : [
       ['الفئة', mo2.car.trim || '—'], ['العداد', fmt(mo2.km) + ' كم'],
       ['الدهان', (mo2.details.paint || []).length || (mo2.details.repl || []).length
@@ -1702,6 +1733,60 @@ class Component extends React.Component {
       teamBtn: TM.size ? 'الفريق ' + TM.size : 'ضيف فريقك',
       openTeam: function () { self.openTeam(); },
       openLedger: function () { self.openLedger(); },
+      tradeOn: !!trade && S.screen === 'result', tradeBar: !!trade && ['car', 'paint', 'mech'].indexOf(S.screen) >= 0,
+      tradeName: trade ? trade.name : '',
+      endTrade: function () { self.endTrade(); },
+      td: !trade ? {} : {
+        mine: trade.name, head: trade.dealTxt, headFg: trade.deal >= 0 ? t.ink : t.warn,
+        rows: [
+          { k: 'عربيتك معروضة بـ', v: trade.ask ? fmt(trade.ask) + ' ج' : 'من غير سعر' },
+          { k: 'عربيتك في السوق دلوقتي', v: trade.live ? fmt(trade.myLo) + ' لـ ' + fmt(trade.myHi) + ' ج' : trade.waiting ? 'بنحسب…' : 'مش لاقيين سعر ليها' },
+          { k: 'عربيته في السوق بحالتها', v: fmt(trade.theirLo) + ' لـ ' + fmt(trade.theirHi) + ' ج' },
+          { k: 'تاخد عربيته بحد أقصى', v: fmt(trade.theirBuy) + ' ج' + (S.margin ? ' (بمكسبك ' + fmt(S.margin) + ')' : '') }
+        ],
+        mkt: trade.mktTxt, deal: trade.dealTxt,
+        condNote: trade.condKnown ? '' : 'عربيتك متسجلة من غير حالتها (دهان وميكانيكا)، فسعرها في السوق محسوب كأنها سليمة.',
+        hasCondNote: !trade.condKnown,
+        note: (S.trade && S.trade.note) || '', hasNote: !!(S.trade && S.trade.note), noteBusy: !!(S.trade && S.trade.noteBusy),
+        copyNote: function () { var txt = self.state.trade.note || ''; if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { self.flashMsg('اتنسخ'); }, function () {}); },
+        onNote: function (e) { self.setState({ trade: Object.assign({}, self.state.trade, { note: e.target.value }) }); },
+        writeNote: function () {
+          if (!Component.tradeNote || self.state.trade.noteBusy) return;
+          self.setState({ trade: Object.assign({}, self.state.trade, { noteBusy: true }) });
+          var d = TR.details || {};
+          Component.tradeNote({
+            mine: { car: TR.car, km: TR.km, ask: trade.ask || null, painted: d.paint, replaced: d.repl, mechanical: d.mech, report: d.report || null, market: trade.live ? [trade.myLo, trade.myHi] : null },
+            theirs: { car: car, km: S.km, painted: paintNames, replaced: replNames, mechanical: mechNames, report: S.ai ? { score: S.ai.score, summary: S.ai.summary } : null, market: [finalLo, finalHi] },
+            difference: trade.deal, market_difference: trade.mkt
+          }).then(function (r) { self.setState({ trade: Object.assign({}, self.state.trade, { noteBusy: false, note: r.text }) }); },
+            function () { self.setState({ trade: Object.assign({}, self.state.trade, { noteBusy: false }) }); self.flashMsg('الرسالة ماتكتبتش، جرّب تاني'); });
+        },
+        agreeing: !!(S.trade && S.trade.agreed), notAgreeing: !(S.trade && S.trade.agreed), agreed: (S.trade && S.trade.agreed) || {},
+        noteLabel: S.trade && S.trade.noteBusy ? 'بنكتب…' : S.trade && S.trade.note ? 'اكتب رسالة تانية' : 'اكتبلي رسالة أبعتها للتاجر',
+        startAgree: function () { self.setState({ trade: Object.assign({}, self.state.trade, { agreed: { his: Math.round(trade.theirBuy).toLocaleString('en-US'), diff: Math.round(Math.abs(trade.deal)).toLocaleString('en-US'), payer: trade.deal >= 0 ? 'him' : 'me' } }) }); },
+        onHis: function (e) { var d = digits(e.target.value); self.setState({ trade: Object.assign({}, self.state.trade, { agreed: Object.assign({}, self.state.trade.agreed, { his: d ? parseInt(d, 10).toLocaleString('en-US') : '' }) }) }); },
+        onDiff: function (e) { var d = digits(e.target.value); self.setState({ trade: Object.assign({}, self.state.trade, { agreed: Object.assign({}, self.state.trade.agreed, { diff: d ? parseInt(d, 10).toLocaleString('en-US') : '' }) }) }); },
+        payers: [['him', 'هو يدفع'], ['me', 'انا أدفع']].map(function (p) {
+          var on = S.trade && S.trade.agreed && S.trade.agreed.payer === p[0];
+          return { label: p[1], sel: on ? 'true' : 'false', bg: on ? t.ink : 'transparent', fg: on ? t.bg : t.ink,
+            pick: function () { self.setState({ trade: Object.assign({}, self.state.trade, { agreed: Object.assign({}, self.state.trade.agreed, { payer: p[0] }) }) }); } };
+        }),
+        soldFor: (function () {
+          var a = S.trade && S.trade.agreed; if (!a) return '';
+          var his = parseInt(digits(a.his), 10) || 0, df = parseInt(digits(a.diff), 10) || 0;
+          return his ? 'عربيتك هتتسجل إنها اتباعت بـ ' + fmt(his + (a.payer === 'me' ? -df : df)) + ' ج' : '';
+        })(),
+        done: function () {
+          var a = self.state.trade.agreed, his = parseInt(digits(a.his), 10) || 0, df = parseInt(digits(a.diff), 10) || 0;
+          if (!his) return self.flashMsg('اكتب عربيته اتحسبت بكام');
+          var soldAt = his + (a.payer === 'me' ? -df : df), id = TR.id;
+          A.carEdit(id, { status: 'sold', sold_price: soldAt, notes: ((TR.notes ? TR.notes + '\n' : '') + 'اتباعت بدل بـ ' + carName(car) + ' ' + car.year + (df ? '، فرق ' + fmt(df) + (a.payer === 'me' ? ' دفعته' : ' اتدفعلك') : '')).slice(0, 2000) }).then(function () {
+            self.setState({ trade: null });
+            self.startMineFromFlow(his);
+            self.flashMsg('عربيتك اتعلّمت إنها اتباعت. كمّل وضيف عربيته لعربياتك');
+          }, function () { self.flashMsg('ماتسجلش، جرّب تاني'); });
+        }
+      },
       ledgerOn: !!S.ledger,
       lg2: !S.ledger ? {} : (function () {
         var L = S.ledger, d = L.data || {}, M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -1823,6 +1908,7 @@ class Component extends React.Component {
               });
             } };
         }),
+        startTrade: function () { if (!mo2.loading) self.startTrade(mo2); }, canTrade: mo2.status !== 'sold' && !mo2.loading,
         adIdle: !!Component.writeAd && !mo2.loading && !S.ad, adBusy: !!(S.ad && S.ad.busy), hasAd: !!(S.ad && !S.ad.busy && S.ad.text),
         adText: (S.ad && S.ad.text) || '', hasAdErr: !!(S.ad && S.ad.err), adErr: (S.ad && S.ad.err) || '',
         copyLabel: S.ad && S.ad.copied ? 'اتنسخ' : 'انسخ الإعلان',
@@ -2434,6 +2520,12 @@ class Component extends React.Component {
 <button onClick={v.goHomeTop} aria-label="سعرلي، الرئيسية" translate="no" style={css(`background: none; border: none; padding: 0 8px; color: ${v.t.ink}; cursor: pointer; font-family: 'Aref Ruqaa', serif; font-size: 26px; font-weight: 700; line-height: 1.4`)}>سعرلي</button>
 <span style={css("width: 44px")} aria-hidden="true"></span>
 </header>
+{(v.tradeBar) && (<>
+<div style={css(`margin: 0 20px 8px; padding: 10px 14px; border-radius: 12px; background: ${v.t.soft}; display: flex; align-items: center; justify-content: space-between; gap: 10px`)}>
+<span style={css("font-size: 13px; line-height: 1.6; min-width: 0")}>بدل مع <b style={css("font-weight: 600")}>{v.tradeName}</b>. سعّر عربية التاجر.</span>
+<button className="press" onClick={v.endTrade} style={css(`flex: none; min-height: 34px; padding: 0 10px; border: none; background: none; color: ${v.t.mute}; font-size: 12px; text-decoration: underline`)}>إلغاء البدل</button>
+</div>
+</>)}
 <ol aria-label={v.flowAria} style={css("list-style: none; margin: 0; padding: 2px 20px 0; flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px")}>
 {(v.steps || []).map((s, i6) => (<React.Fragment key={i6}>
 <li style={css("display: flex; flex-direction: column; gap: 8px")}>
@@ -2732,6 +2824,51 @@ class Component extends React.Component {
 <p style={css(`margin: 0; font-size: 12px; color: ${v.t.mute}; line-height: 1.7`)}>الناس بتفاصل غالباً 3–5% من سعر العرض. المعارض بتشتري أقل من السعر ده عشان تكسب فيها.</p>
 </section>
 </>)}
+{(v.tradeOn) && (<>
+<section aria-labelledby="trade-h" className="fu" style={css(`margin-top: 30px; padding: 18px; border-radius: 18px; border: 1.5px solid ${v.t.ac}; display: flex; flex-direction: column; gap: 14px`)}>
+<div style={css("display: flex; flex-direction: column; gap: 4px")}>
+<span style={css(`font-size: 12px; color: ${v.t.mute}`)}>البدل مع {v.td.mine}</span>
+<h2 id="trade-h" className="num" style={css(`margin: 0; font-size: 24px; font-weight: 600; line-height: 1.4; color: ${v.td.headFg}`)}>{v.td.head}</h2>
+<span style={css(`font-size: 12px; color: ${v.t.mute}; line-height: 1.6`)}>عربيتك بسعرك، وعربيته بأقصى سعر تاخدها بيه. حرّك "عايز تكسب فيها" تحت يتغير الحساب.</span>
+</div>
+<dl style={css("margin: 0; display: flex; flex-direction: column")}>
+{(v.td.rows || []).map((tdr, i18) => (<React.Fragment key={i18}>
+<div style={css(`display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid ${v.t.line}`)}>
+<dt style={css(`flex: none; font-size: 13px; color: ${v.t.mute}`)}>{tdr.k}</dt>
+<dd className="num" style={css("margin: 0; font-size: 13px; text-align: left")}>{tdr.v}</dd>
+</div>
+</React.Fragment>))}
+<div style={css(`display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid ${v.t.line}`)}>
+<dt style={css(`flex: none; font-size: 13px; color: ${v.t.mute}`)}>لو الاتنين بسعر السوق</dt>
+<dd className="num" style={css("margin: 0; font-size: 13px; text-align: left")}>{v.td.mkt}</dd>
+</div>
+</dl>
+{(v.td.hasCondNote) && (<><p style={css(`margin: 0; font-size: 12px; line-height: 1.7; color: ${v.t.mute}`)}>{v.td.condNote}</p></>)}
+{(v.td.hasNote) && (<>
+<label htmlFor="tradeNote" style={css(`font-size: 13px; color: ${v.t.mute}`)}>رسالة للتاجر التاني (عدّل فيها وانسخها)</label>
+<textarea id="tradeNote" rows="7" value={v.td.note} onChange={v.td.onNote} style={css(`width: 100%; box-sizing: border-box; resize: vertical; padding: 12px 14px; border-radius: 14px; border: none; background: ${v.t.soft}; color: ${v.t.ink}; font-family: 'Alexandria', sans-serif; font-size: 14px; line-height: 1.9`)}></textarea>
+<button className="press" onClick={v.td.copyNote} style={css(`height: 44px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: none; color: ${v.t.ink}; font-size: 14px`)}>انسخ الرسالة</button>
+</>)}
+<button className="press" onClick={v.td.writeNote} disabled={v.td.noteBusy} style={css(`height: 48px; border-radius: 12px; border: 1px solid ${v.t.ink}; background: none; color: ${v.t.ink}; font-size: 14px; font-weight: 500`)}>{v.td.noteLabel}</button>
+{(v.td.agreeing) && (<>
+<div className="fu" style={css(`display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: ${v.t.soft}`)}>
+<label htmlFor="tdHis" style={css(`font-size: 13px; color: ${v.t.mute}`)}>عربيته اتحسبت عليك بكام</label>
+<input id="tdHis" inputMode="numeric" autoComplete="off" value={v.td.agreed.his} onChange={v.td.onHis} style={css(`height: 48px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.bg}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 17px; direction: ltr; text-align: right`)} />
+<div role="radiogroup" aria-label="مين يدفع الفرق" style={css(`display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: ${v.t.soft}`)}>
+{(v.td.payers || []).map((tp, i19) => (<React.Fragment key={i19}><button className="press" role="radio" aria-checked={tp.sel} onClick={tp.pick} style={css(`height: 38px; border-radius: 9px; border: none; background: ${tp.bg}; color: ${tp.fg}; font-size: 13px`)}>{tp.label}</button></React.Fragment>))}
+</div>
+<label htmlFor="tdDiff" style={css(`font-size: 13px; color: ${v.t.mute}`)}>الفرق اللي اتفقتوا عليه</label>
+<input id="tdDiff" inputMode="numeric" autoComplete="off" value={v.td.agreed.diff} onChange={v.td.onDiff} style={css(`height: 48px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.bg}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 17px; direction: ltr; text-align: right`)} />
+<span className="num" style={css(`font-size: 12px; color: ${v.t.mute}`)}>{v.td.soldFor}</span>
+<button className="press" onClick={v.td.done} style={css(`height: 50px; border-radius: 12px; border: none; background: ${v.t.ac}; color: #FFFFFF; font-size: 15px; font-weight: 600`)}>سجّل البدل</button>
+</div>
+</>)}
+{(v.td.notAgreeing) && (<>
+<button className="press" onClick={v.td.startAgree} style={css(`height: 50px; border-radius: 12px; border: none; background: ${v.t.ac}; color: #FFFFFF; font-size: 15px; font-weight: 600`)}>اتفقنا، سجّل البدل</button>
+</>)}
+<button className="press" onClick={v.endTrade} style={css(`align-self: center; min-height: 34px; padding: 0 10px; border: none; background: none; color: ${v.t.mute}; font-size: 13px`)}>إلغاء البدل</button>
+</section>
+</>)}
 {(v.isDealer) && (<>
 <section aria-labelledby="deal" style={css("margin-top: 34px; display: flex; flex-direction: column; gap: 12px")}>
 <h2 id="deal" style={css("margin: 0; font-size: 17px; font-weight: 600")}>تشتريها بكام؟</h2>
@@ -2774,7 +2911,7 @@ class Component extends React.Component {
 </div>
 </>)}
 <dl style={css("margin: 14px 0 0; display: flex; flex-direction: column")}>
-{(v.rows || []).map((rw, i18) => (<React.Fragment key={i18}>
+{(v.rows || []).map((rw, i20) => (<React.Fragment key={i20}>
 <div className="fu" style={css(`display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-top: 1px solid ${v.t.line}; animation-delay: ${rw.delay}s`)}>
 <dt style={css(`font-size: 13px; color: ${rw.fg}; display: flex; align-items: center; gap: 8px`)}><span style={css(`width: 8px; height: 8px; border-radius: 2px; flex: none; background: ${rw.sw}`)}></span>{rw.label}</dt>
 <dd className="num" style={css(`margin: 0; font-size: 13px; color: ${rw.fg}; direction: ltr; white-space: nowrap`)}>{rw.val}</dd>
@@ -2802,7 +2939,7 @@ class Component extends React.Component {
 <path d={v.histArea} fill={v.t.soft}></path>
 <path className="draw" d={v.histLine} stroke={v.t.ink} strokeWidth="1.8" fill="none" strokeLinecap="round" strokeLinejoin="round"></path>
 <circle cx={v.histX} cy={v.histY} r="4.5" fill={v.t.ac}></circle>
-{(v.histLabels || []).map((hl, i19) => (<React.Fragment key={i19}>
+{(v.histLabels || []).map((hl, i21) => (<React.Fragment key={i21}>
 <text x={hl.x} y="142" fill={v.t.mute} fontSize="11" textAnchor="middle" fontFamily="Alexandria, sans-serif">{hl.m}</text>
 </React.Fragment>))}
 <text x="350" y={v.histTopY} fill={v.t.mute} fontSize="11" textAnchor="end" fontFamily="Alexandria, sans-serif" className="num">{v.histTop}</text>
@@ -2821,7 +2958,7 @@ class Component extends React.Component {
 <div className="fu" style={css("padding-bottom: 18px")}>
 <section aria-labelledby="issues" style={css(" display: flex; flex-direction: column")}>
 <p style={css(`margin: 0 0 8px; font-size: 12px; color: ${v.t.mute}`)}>أشهر حاجات الملاك بيشتكوا منها. علّم على اللي فحصته.</p>
-{(v.issues || []).map((is, i20) => (<React.Fragment key={i20}>
+{(v.issues || []).map((is, i22) => (<React.Fragment key={i22}>
 <label style={css(`display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid ${v.t.line}; cursor: pointer`)}>
 <input type="checkbox" checked={is.done} onChange={is.toggle} style={css(`flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: ${v.t.ac}`)} />
 <span style={css("display: flex; flex-direction: column; gap: 3px")}>
@@ -2861,7 +2998,7 @@ class Component extends React.Component {
 </header>
 <main style={css("flex: 1; min-height: 0; overflow-y: auto; padding: 14px 20px 24px; display: flex; flex-direction: column; gap: 18px")}>
 <h1 style={css("margin: 0; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: 40px; line-height: 1.1")}>مقارنة</h1>
-{(v.cmp || []).map((cc, i21) => (<React.Fragment key={i21}>
+{(v.cmp || []).map((cc, i23) => (<React.Fragment key={i23}>
 <div className="fu" style={css(`display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 16px; background: ${v.t.soft}; animation-delay: ${cc.delay}s`)}>
 <span style={css("font-size: 16px; font-weight: 500")}>{cc.name}</span>
 <div style={css("display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px")}>
@@ -2906,7 +3043,7 @@ class Component extends React.Component {
 </div>
 {(v.myHasAny) && (<>
 <div role="tablist" aria-label="الحالة" style={css("display: flex; gap: 6px; overflow-x: auto; flex: none")}>
-{(v.myFilters || []).map((mf2, i22) => (<React.Fragment key={i22}>
+{(v.myFilters || []).map((mf2, i24) => (<React.Fragment key={i24}>
 <button className="press num" role="tab" aria-selected={mf2.sel} onClick={mf2.pick} style={css(`flex: none; min-height: 36px; padding: 0 14px; border-radius: 12px; border: 1px solid ${mf2.bd}; background: ${mf2.bg}; color: ${mf2.fg}; font-size: 13px`)}>{mf2.label}</button>
 </React.Fragment>))}
 </div>
@@ -2924,7 +3061,7 @@ class Component extends React.Component {
 <p style={css(`margin: 6px 4px; font-size: 13px; color: ${v.t.mute}`)}>مفيش عربيات في الحالة دي.</p>
 </>)}
 <ul style={css("list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column")}>
-{(v.myList || []).map((mc, i23) => (<React.Fragment key={i23}>
+{(v.myList || []).map((mc, i25) => (<React.Fragment key={i25}>
 <li className="fu" style={css(`border-bottom: 1px solid ${v.t.line}; animation-delay: ${mc.delay}s`)}>
 <button className="press" onClick={mc.go} aria-label={mc.aria} style={css(`width: 100%; min-height: 80px; padding: 10px 0; display: flex; align-items: center; gap: 12px; background: none; border: none; color: ${v.t.ink}; text-align: right; opacity: ${mc.op}`)}>
 {(mc.hasCover) && (<><img src={mc.cover} alt="" width="72" height="54" style={css(`flex: none; width: 72px; height: 54px; border-radius: 10px; object-fit: cover; background: ${v.t.soft}`)} /></>)}
@@ -2959,7 +3096,7 @@ class Component extends React.Component {
 {(v.isPicker) && (<>
 {(v.pickShowCrumbs) && (<>
 <nav aria-label="خطوات اختيار العربية" style={css("display: flex; align-items: center; gap: 6px; overflow-x: auto; margin: -4px 0 2px; scrollbar-width: none")}>
-{(v.pickCrumbs || []).map((pc, i24) => (<React.Fragment key={i24}>
+{(v.pickCrumbs || []).map((pc, i26) => (<React.Fragment key={i26}>
 <button className="press" onClick={pc.go} disabled={pc.off} aria-current={pc.cur} style={css(`flex: none; height: 32px; padding: 0 12px; border-radius: 9px; border: 1px solid ${pc.bd}; background: ${pc.bg}; color: ${pc.fg}; font-size: 12px; display: flex; align-items: center; gap: 6px; transition: background .25s ease, color .25s ease`)}>
 <span style={css("opacity: .6")}>{pc.k}</span><span style={css("font-weight: 600; max-width: 110px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{pc.v}</span>
 </button>
@@ -2981,7 +3118,7 @@ class Component extends React.Component {
 {(v.pickHasTop) && (<>
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>الأكتر انتشاراً</span>
 <div style={css("display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px")}>
-{(v.pickTop || []).map((pt, i25) => (<React.Fragment key={i25}>
+{(v.pickTop || []).map((pt, i27) => (<React.Fragment key={i27}>
 <button className="press fu" onClick={pt.pick} aria-pressed={pt.sel} aria-label={pt.label} style={css(`animation-delay: ${pt.delay}s; min-height: 84px; padding: 10px 4px 8px; border-radius: 16px; border: 1px solid ${pt.bd}; background: ${pt.bg}; color: ${pt.fg}; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; min-width: 0`)}>
 {(pt.hasLogo) && (<><span aria-hidden="true" style={css("width: 46px; height: 34px; border-radius: 10px; background: #FFFFFF; display: flex; align-items: center; justify-content: center")}><img src={pt.logo} alt="" loading="lazy" style={css("max-width: 38px; max-height: 24px; object-fit: contain")} /></span></>)}
 {(pt.noLogo) && (<><span aria-hidden="true" style={css(`width: 46px; height: 34px; border-radius: 10px; background: ${v.t.line}; color: ${v.t.ink}; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; letter-spacing: .5px`)}>{pt.mono}</span></>)}
@@ -2992,7 +3129,7 @@ class Component extends React.Component {
 <span style={css(`font-size: 12px; color: ${v.t.mute}; margin-top: 4px`)}>كل الماركات</span>
 </>)}
 <ul style={css("list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column")}>
-{(v.pickOpts || []).map((po, i26) => (<React.Fragment key={i26}>
+{(v.pickOpts || []).map((po, i28) => (<React.Fragment key={i28}>
 <li className="fu" style={css(`animation-delay: ${po.delay}s; border-bottom: 1px solid ${v.t.line}`)}>
 <button className="press" onClick={po.pick} aria-pressed={po.sel} style={css(`width: 100%; min-height: 56px; padding: 6px 4px; display: flex; align-items: center; gap: 12px; background: none; border: none; color: ${v.t.ink}; text-align: right`)}>
 {(po.hasLogo) && (<><span aria-hidden="true" style={css("flex: none; width: 42px; height: 30px; border-radius: 8px; background: #FFFFFF; display: flex; align-items: center; justify-content: center")}><img src={po.logo} alt="" loading="lazy" style={css("max-width: 34px; max-height: 21px; object-fit: contain")} /></span></>)}
@@ -3007,7 +3144,7 @@ class Component extends React.Component {
 </>)}
 {(v.pickIsModel) && (<>
 <ul style={css("list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column")}>
-{(v.pickOpts || []).map((po, i27) => (<React.Fragment key={i27}>
+{(v.pickOpts || []).map((po, i29) => (<React.Fragment key={i29}>
 <li className="fu" style={css(`animation-delay: ${po.delay}s; border-bottom: 1px solid ${v.t.line}`)}>
 <button className="press" onClick={po.pick} aria-pressed={po.sel} style={css(`width: 100%; min-height: 56px; padding: 6px 4px; display: flex; align-items: center; gap: 12px; background: none; border: none; color: ${v.t.ink}; text-align: right`)}>
 <span style={css("flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px")}>
@@ -3023,14 +3160,14 @@ class Component extends React.Component {
 </>)}
 {(v.pickIsYear) && (<>
 <div style={css("display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px")}>
-{(v.pickOpts || []).map((po, i28) => (<React.Fragment key={i28}>
+{(v.pickOpts || []).map((po, i30) => (<React.Fragment key={i30}>
 <button className="press num fu" onClick={po.pick} aria-pressed={po.sel} style={css(`animation-delay: ${po.delay}s; height: 50px; border-radius: 14px; border: 1px solid ${po.bd}; background: ${po.bg}; color: ${po.fg}; font-size: 16px`)}>{po.label}</button>
 </React.Fragment>))}
 </div>
 </>)}
 {(v.pickIsTrim) && (<>
 <ol style={css("list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px")}>
-{(v.pickOpts || []).map((po, i29) => (<React.Fragment key={i29}>
+{(v.pickOpts || []).map((po, i31) => (<React.Fragment key={i31}>
 <li className="fu" style={css(`animation-delay: ${po.delay}s`)}>
 <button className="press" onClick={po.pick} aria-pressed={po.sel} style={css(`width: 100%; min-height: 62px; padding: 10px 14px; border-radius: 16px; border: 1px solid ${po.bd}; background: ${po.bg}; color: ${po.fg}; display: flex; align-items: center; gap: 12px; text-align: right`)}>
 <span className="num" aria-hidden="true" style={css("flex: none; width: 28px; height: 28px; border-radius: 50%; border: 1px solid currentColor; display: flex; align-items: center; justify-content: center; font-size: 13px; opacity: .8")}>{po.n}</span>
@@ -3059,7 +3196,7 @@ class Component extends React.Component {
 </div>
 <p style={css("margin: 0; font-size: 14px; line-height: 1.7")}>{v.it.story}</p>
 <dl style={css("margin: 0; display: flex; flex-direction: column")}>
-{(v.it.rows || []).map((ir, i30) => (<React.Fragment key={i30}>
+{(v.it.rows || []).map((ir, i32) => (<React.Fragment key={i32}>
 <div style={css(`display: flex; justify-content: space-between; gap: 12px; padding: 11px 0; border-top: 1px solid ${v.t.line}`)}>
 <dt style={css(`font-size: 13px; color: ${v.t.mute}`)}>{ir.k}</dt>
 <dd className="num" style={css("margin: 0; font-size: 13px; text-align: left")}>{ir.v}</dd>
@@ -3077,7 +3214,7 @@ class Component extends React.Component {
 </>)}
 {(v.isList) && (<>
 <ul style={css("list-style: none; margin: 0; padding: 0")}>
-{(v.sheetRows || []).map((sr, i31) => (<React.Fragment key={i31}>
+{(v.sheetRows || []).map((sr, i33) => (<React.Fragment key={i33}>
 <li style={css(`border-top: 1px solid ${v.t.line}`)}>
 <button className="press" onClick={sr.go} style={css(`width: 100%; min-height: 62px; padding: 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: none; border: none; color: ${v.t.ink}; text-align: right`)}>
 <span style={css("display: flex; flex-direction: column; gap: 3px; min-width: 0")}>
@@ -3104,7 +3241,7 @@ class Component extends React.Component {
 <span aria-hidden="true" style={css(`align-self: center; width: 40px; height: 4px; border-radius: 2px; background: ${v.t.line2}`)}></span>
 {(v.myO.hasPhotos) && (<>
 <div style={css("display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 20px")}>
-{(v.myO.photos || []).map((mp, i32) => (<React.Fragment key={i32}>
+{(v.myO.photos || []).map((mp, i34) => (<React.Fragment key={i34}>
 <img src={mp.src} alt={mp.alt} style={css(`flex: none; width: 78%; max-width: 420px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; scroll-snap-align: center; background: ${v.t.soft}`)} />
 </React.Fragment>))}
 </div>
@@ -3117,12 +3254,12 @@ class Component extends React.Component {
 <span className="num" style={css("font-size: 30px; font-weight: 300; direction: ltr; text-align: right")}>{v.myO.price}</span>
 </div>
 <div role="radiogroup" aria-label="حالة العربية" style={css("display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px")}>
-{(v.myO.statuses || []).map((os, i33) => (<React.Fragment key={i33}>
+{(v.myO.statuses || []).map((os, i35) => (<React.Fragment key={i35}>
 <button className="press" role="radio" aria-checked={os.sel} onClick={os.pick} style={css(`height: 44px; border-radius: 12px; border: 1px solid ${os.bd}; background: ${os.bg}; color: ${os.fg}; font-size: 14px; font-weight: 600`)}>{os.label}</button>
 </React.Fragment>))}
 </div>
 <dl style={css("margin: 0; display: flex; flex-direction: column")}>
-{(v.myO.rows || []).map((or, i34) => (<React.Fragment key={i34}>
+{(v.myO.rows || []).map((or, i36) => (<React.Fragment key={i36}>
 <div style={css(`display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-top: 1px solid ${v.t.line}`)}>
 <dt style={css(`flex: none; font-size: 13px; color: ${v.t.mute}`)}>{or.k}</dt>
 <dd className="num" style={css("margin: 0; font-size: 13px; text-align: left; line-height: 1.7")}>{or.v}</dd>
@@ -3142,7 +3279,7 @@ class Component extends React.Component {
 {(v.myO.money.has) && (<>
 <section aria-label="حسابك في العربية دي" style={css(`padding: 14px; border-radius: 16px; border: 1px solid ${v.t.line2}; display: flex; flex-direction: column; gap: 8px`)}>
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>ليك انت بس</span>
-{(v.myO.money.rows || []).map((mr, i35) => (<React.Fragment key={i35}>
+{(v.myO.money.rows || []).map((mr, i37) => (<React.Fragment key={i37}>
 <div style={css("display: flex; justify-content: space-between; align-items: baseline; gap: 14px")}>
 <span style={css(`flex: none; font-size: 13px; color: ${v.t.mute}`)}>{mr.k}</span>
 <span className="num" style={css(`font-size: 14px; text-align: left; line-height: 1.6; color: ${mr.fg}`)}>{mr.v}</span>
@@ -3155,6 +3292,12 @@ class Component extends React.Component {
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>ملاحظات</span>
 <p style={css("margin: 0; font-size: 14px; line-height: 1.8; white-space: pre-wrap")}>{v.myO.notes}</p>
 </div>
+</>)}
+{(v.myO.canTrade) && (<>
+<button className="press" onClick={v.myO.startTrade} style={css(`flex: none; height: 50px; border-radius: 14px; border: none; background: ${v.t.ac}; color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px`)}>
+<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h12l-3-3M17 13H5l3 3" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round"></path></svg>
+        بدل: تاجر جايب عربية
+      </button>
 </>)}
 {(v.myO.adIdle) && (<>
 <button className="press" onClick={v.myO.writeAd} style={css(`flex: none; height: 50px; border-radius: 14px; border: 1px solid ${v.t.ink}; background: none; color: ${v.t.ink}; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px`)}>
@@ -3256,7 +3399,7 @@ class Component extends React.Component {
 {(v.zpLoading) && (<>
 <div style={css(`padding: 48px 0; display: flex; justify-content: center; color: ${v.t.mute}`)}><div className="ld" role="status"><svg width="132" height="40" viewBox="0 0 132 40" aria-hidden="true"><path className="wind" d="M112 13h18" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"></path><path className="wind b" d="M116 19h14" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"></path><path className="wind c" d="M110 25h18" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"></path><g className="body"><path d="M8 28V23Q10 19 18 18L32 16L44 9Q54 5.5 70 6.5Q82 7.5 90 15L104 17Q110 18 111 22V28" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinejoin="round"></path><path d="M8 28H17M37 28H82M102 28H111" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"></path><path d="M47 15L52 10Q58 8 66 8.5V15ZM70 15V8.7Q79 9.5 84 15Z" fill="currentColor" opacity=".25"></path><circle className="lamp" cx="10.5" cy="21.5" r="1.8" fill={v.t.ac}></circle></g><g className="wh"><circle cx="27" cy="28" r="6.5" stroke="currentColor" strokeWidth="1.6" fill="none"></circle><path d="M27 22.5v11M21.5 28h11" stroke="currentColor" strokeWidth="1"></path></g><g className="wh"><circle cx="92" cy="28" r="6.5" stroke="currentColor" strokeWidth="1.6" fill="none"></circle><path d="M92 22.5v11M86.5 28h11" stroke="currentColor" strokeWidth="1"></path></g><path className="road" d="M0 37.5H132" stroke={v.t.ac} strokeWidth="1.4" strokeLinecap="round"></path></svg><span className="cap">بنجيب أسعار الزيرو…</span></div></div>
 </>)}
-{(v.zpRows || []).map((zr, i36) => (<React.Fragment key={i36}>
+{(v.zpRows || []).map((zr, i38) => (<React.Fragment key={i38}>
 <button className="press" onClick={zr.go} style={css(`width: 100%; min-height: 64px; padding: 10px 0; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: none; border: none; border-bottom: 1px solid ${v.t.line}; color: ${v.t.ink}; text-align: right`)}>
 {(zr.hasLogo) && (<><span aria-hidden="true" style={css("flex: none; width: 44px; height: 32px; border-radius: 8px; background: #FFFFFF; display: flex; align-items: center; justify-content: center")}><img src={zr.logo} alt="" loading="lazy" style={css("max-width: 36px; max-height: 24px; object-fit: contain")} /></span></>)}
 <span style={css("flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px")}>
@@ -3286,7 +3429,7 @@ class Component extends React.Component {
 </>)}
 </div>
 <div style={css("display: flex; flex-direction: column")}>
-{(v.zdRows || []).map((zd, i37) => (<React.Fragment key={i37}>
+{(v.zdRows || []).map((zd, i39) => (<React.Fragment key={i39}>
 <div style={css(`min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid ${v.t.line}; font-size: 14px`)}>
 <span style={css(`color: ${v.t.mute}`)}>{zd.k}</span>
 <span className="num" style={css("text-align: left")}>{zd.v}</span>
@@ -3296,7 +3439,7 @@ class Component extends React.Component {
 {(v.zdHasHist) && (<>
 <div style={css("display: flex; flex-direction: column; gap: 4px")}>
 <h3 style={css("margin: 0 0 4px; font-size: 15px; font-weight: 600")}>السعر اتغيّر إزاي</h3>
-{(v.zdHist || []).map((zh, i38) => (<React.Fragment key={i38}>
+{(v.zdHist || []).map((zh, i40) => (<React.Fragment key={i40}>
 <div style={css(`min-height: 40px; display: flex; align-items: center; justify-content: space-between; font-size: 13px; border-bottom: 1px solid ${v.t.line}`)}>
 <span style={css(`color: ${v.t.mute}`)}>{zh.date}</span>
 <span className="num" style={css("direction: ltr")}>{zh.price} <span style={css(`color: ${zh.c}; margin-left: 8px`)}>{zh.d}</span></span>
@@ -3470,7 +3613,7 @@ class Component extends React.Component {
 <p style={css(`margin: 0; font-size: 15px; line-height: 1.85; color: ${v.t.mute}`)}>{v.tr.text}</p>
 </div>
 <div aria-hidden="true" style={css("display: flex; gap: 6px")}>
-{(v.tr.dots || []).map((dt, i39) => (<React.Fragment key={i39}><span style={css(`height: 7px; width: ${dt.w}px; border-radius: 4px; background: ${dt.bg}; transition: width .3s ease, background .3s ease`)}></span></React.Fragment>))}
+{(v.tr.dots || []).map((dt, i41) => (<React.Fragment key={i41}><span style={css(`height: 7px; width: ${dt.w}px; border-radius: 4px; background: ${dt.bg}; transition: width .3s ease, background .3s ease`)}></span></React.Fragment>))}
 </div>
 <div style={css("display: flex; align-items: center; gap: 10px")}>
 <button className="press" onClick={v.tr.goNext} style={css(`flex: 1; height: 52px; border-radius: 14px; border: none; background: ${v.t.ac}; color: #FFFFFF; font-size: 16px; font-weight: 600`)}>{v.tr.next}</button>
@@ -3495,7 +3638,7 @@ class Component extends React.Component {
 {(v.lg2.hasErr) && (<><p role="alert" style={css(`margin: 0; color: ${v.t.warn}; font-size: 14px`)}>{v.lg2.err}</p></>)}
 {(v.lg2.ready) && (<>
 <div style={css("display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px")}>
-{(v.lg2.tiles || []).map((lt, i40) => (<React.Fragment key={i40}>
+{(v.lg2.tiles || []).map((lt, i42) => (<React.Fragment key={i42}>
 <div style={css(`padding: 14px; border-radius: 14px; background: ${v.t.soft}; display: flex; flex-direction: column; gap: 6px`)}>
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>{lt.k}</span>
 <span className="num" style={css(`font-size: 22px; font-weight: 500; color: ${lt.fg}; direction: ltr; text-align: right`)}>{lt.v}</span>
@@ -3504,11 +3647,11 @@ class Component extends React.Component {
 </div>
 <p className="num" style={css(`margin: 0; font-size: 13px; line-height: 1.8; color: ${v.t.mute}`)}>{v.lg2.stock}</p>
 {(v.lg2.hasNotes) && (<>
-<ul style={css(`margin: 0; padding: 0 18px 0 0; font-size: 12px; line-height: 1.8; color: ${v.t.mute}`)}>{(v.lg2.notes || []).map((ln, i41) => (<React.Fragment key={i41}><li>{ln}</li></React.Fragment>))}</ul>
+<ul style={css(`margin: 0; padding: 0 18px 0 0; font-size: 12px; line-height: 1.8; color: ${v.t.mute}`)}>{(v.lg2.notes || []).map((ln, i43) => (<React.Fragment key={i43}><li>{ln}</li></React.Fragment>))}</ul>
 </>)}
 {(v.lg2.none) && (<><p style={css(`margin: 0; font-size: 14px; color: ${v.t.mute}`)}>مفيش عربيات اتباعت الشهر ده. لما تعلّم عربية "اتباعت" هتظهر هنا.</p></>)}
 <ul style={css("list-style: none; margin: 0; padding: 0")}>
-{(v.lg2.sold || []).map((ls, i42) => (<React.Fragment key={i42}>
+{(v.lg2.sold || []).map((ls, i44) => (<React.Fragment key={i44}>
 <li style={css(`display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid ${v.t.line}`)}>
 <div style={css("min-width: 0; display: flex; flex-direction: column; gap: 3px")}>
 <span style={css("font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{ls.name}</span>
@@ -3541,7 +3684,7 @@ class Component extends React.Component {
 {(v.tm.hasErr) && (<><p role="alert" style={css(`margin: 0; font-size: 13px; color: ${v.t.warn}`)}>{v.tm.err}</p></>)}
 {(v.tm.hasMembers) && (<>
 <ul style={css("list-style: none; margin: 0; padding: 0")}>
-{(v.tm.members || []).map((tmm, i43) => (<React.Fragment key={i43}>
+{(v.tm.members || []).map((tmm, i45) => (<React.Fragment key={i45}>
 <li style={css(`display: flex; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid ${v.t.line}`)}>
 <div style={css("flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px")}>
 <span style={css("font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{tmm.name}</span>
@@ -3570,7 +3713,7 @@ class Component extends React.Component {
 {(v.ad.hasErr) && (<><p role="alert" style={css(`margin: 0; color: ${v.t.warn}; font-size: 14px`)}>{v.ad.err}</p></>)}
 {(v.ad.ready) && (<>
 <div style={css("display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px")}>
-{(v.ad.stats || []).map((sx, i44) => (<React.Fragment key={i44}>
+{(v.ad.stats || []).map((sx, i46) => (<React.Fragment key={i46}>
 <div style={css(`padding: 14px; border-radius: 14px; background: ${v.t.soft}; display: flex; flex-direction: column; gap: 6px`)}>
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>{sx.label}</span>
 <span className="num" style={css("font-size: 24px; font-weight: 500")}>{sx.val}</span>
@@ -3580,7 +3723,7 @@ class Component extends React.Component {
 <section aria-label="الزوار في آخر 14 يوم" style={css("display: flex; flex-direction: column; gap: 10px")}>
 <span style={css(`font-size: 13px; color: ${v.t.mute}`)}>الزوار في آخر 14 يوم</span>
 <div dir="ltr" style={css("display: flex; align-items: flex-end; gap: 4px; height: 110px")}>
-{(v.ad.days || []).map((dy, i45) => (<React.Fragment key={i45}>
+{(v.ad.days || []).map((dy, i47) => (<React.Fragment key={i47}>
 <div title={dy.tip} style={css("flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px")}>
 <span className="num" style={css(`font-size: 10px; color: ${v.t.mute}`)}>{dy.n}</span>
 <span style={css(`width: 100%; height: ${dy.h}%; border-radius: 3px 3px 0 0; background: ${dy.bg}`)}></span>
@@ -3592,7 +3735,7 @@ class Component extends React.Component {
 <section aria-label="الحسابات" style={css("display: flex; flex-direction: column")}>
 <span style={css(`font-size: 13px; color: ${v.t.mute}; padding-bottom: 6px`)}>الحسابات</span>
 {(v.ad.hasUsers) && (<>
-{(v.ad.users || []).map((au, i46) => (<React.Fragment key={i46}>
+{(v.ad.users || []).map((au, i48) => (<React.Fragment key={i48}>
 <div style={css(`display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 0; border-top: 1px solid ${v.t.line}`)}>
 <div style={css("min-width: 0; display: flex; flex-direction: column; gap: 3px")}>
 <span style={css("font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{au.who}</span>
@@ -3608,7 +3751,7 @@ class Component extends React.Component {
 </section>
 <section aria-label="آخر الزيارات" style={css("display: flex; flex-direction: column")}>
 <span style={css(`font-size: 13px; color: ${v.t.mute}; padding-bottom: 6px`)}>آخر الزيارات</span>
-{(v.ad.recent || []).map((ar2, i47) => (<React.Fragment key={i47}>
+{(v.ad.recent || []).map((ar2, i49) => (<React.Fragment key={i49}>
 <div style={css(`display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid ${v.t.line}`)}>
 <div style={css("min-width: 0; display: flex; flex-direction: column; gap: 3px")}>
 <span style={css("font-size: 14px; display: flex; align-items: center; gap: 6px; overflow: hidden; white-space: nowrap")}>{(ar2.live) && (<><i aria-label="فاتح دلوقتي" style={css(`flex: none; width: 7px; height: 7px; border-radius: 50%; background: ${v.t.ac}`)}></i></>)}{ar2.who}</span>
@@ -3661,7 +3804,7 @@ class Component extends React.Component {
 <label style={css(`display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: ${v.t.mute}`)}>المدينة
         <select name="city" value={v.pfCity} onChange={v.onPfCity} style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 12px; font-family: 'Alexandria', sans-serif; font-size: 16px`)}>
 <option value="">اختار مدينتك</option>
-{(v.cities || []).map((ct, i48) => (<React.Fragment key={i48}>
+{(v.cities || []).map((ct, i50) => (<React.Fragment key={i50}>
 <option value={ct}>{ct}</option>
 </React.Fragment>))}
 </select>
@@ -3700,13 +3843,13 @@ class Component extends React.Component {
 <span style={css("flex: 1; min-width: 0; font-size: 15px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{v.menuAcc.label}</span>
 </button>
 <div style={css("margin-top: 10px; display: flex; flex-direction: column; overflow-y: auto; min-height: 0")}>
-{(v.menuItems || []).map((m, i49) => (<React.Fragment key={i49}>
+{(v.menuItems || []).map((m, i51) => (<React.Fragment key={i51}>
 <button className="press fu" onClick={m.go} style={css(`flex: none; min-height: 50px; margin-top: ${m.gap}px; display: flex; align-items: center; background: none; border: none; color: ${v.t.ink}; text-align: right; padding: 0 12px; font-size: 16px; animation-delay: ${m.delay}s`)}>{m.label}</button>
 </React.Fragment>))}
 </div>
 <div style={css("margin-top: auto; padding-top: 14px; display: flex; flex-direction: column; gap: 10px")}>
 <div role="radiogroup" aria-label="نوع الحساب" style={css(`display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: ${v.t.soft}`)}>
-{(v.roleSeg || []).map((rs, i50) => (<React.Fragment key={i50}>
+{(v.roleSeg || []).map((rs, i52) => (<React.Fragment key={i52}>
 <button className="press" role="radio" aria-checked={rs.sel} onClick={rs.pick} style={css(`height: 36px; border-radius: 9px; border: none; background: ${rs.bg}; color: ${rs.fg}; font-size: 13px; font-weight: 500`)}>{rs.label}</button>
 </React.Fragment>))}
 </div>
@@ -3733,7 +3876,7 @@ class Component extends React.Component {
 <button className="press" onClick={v.goCompare} style={css(`height: 56px; padding: 0 30px; border-radius: 14px; border: 1px solid ${v.t.ink}; background: none; color: ${v.t.ink}; font-size: 17px; font-weight: 500`)}>قارن عربيات</button>
 </div>
 <div style={css("display: flex; gap: 64px; margin-top: 28px")}>
-{(v.deskStats || []).map((ds, i51) => (<React.Fragment key={i51}>
+{(v.deskStats || []).map((ds, i53) => (<React.Fragment key={i53}>
 <div style={css("display: flex; flex-direction: column; gap: 4px")}>
 <span className="num" data-count={ds.n} style={css("font-size: 40px; font-weight: 200")}>{ds.n}</span>
 <span style={css(`font-size: 14px; color: ${v.t.mute}`)}>{ds.label}</span>
@@ -3750,7 +3893,7 @@ class Component extends React.Component {
 {(v.didYouMean) && (<>
 <p aria-live="polite" style={css(`margin: 0 8px; font-size: 14px; color: ${v.t.mute}`)}>قصدك <span style={css(`color: ${v.t.ink}`)}>{v.didYouMean}</span>؟</p>
 </>)}
-{(v.results || []).map((r, i52) => (<React.Fragment key={i52}>
+{(v.results || []).map((r, i54) => (<React.Fragment key={i54}>
 <div style={css(`min-height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid ${v.t.line}`)}>
 <div style={css("display: flex; flex-direction: column; gap: 3px")}>
 <span style={css("font-size: 16px")}>{r.name}</span>
@@ -3772,7 +3915,7 @@ class Component extends React.Component {
 <span style={css(`font-size: 14px; color: ${v.t.mute}`)}>تغييرات أسعار الزيرو، ولقطات نزلت أرخص من السوق</span>
 </div>
 <div style={css("display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px")}>
-{(v.deskMarket || []).map((dm, i53) => (<React.Fragment key={i53}>
+{(v.deskMarket || []).map((dm, i55) => (<React.Fragment key={i55}>
 <button data-reveal="" className="press" onClick={dm.go} style={css(`min-height: 140px; padding: 20px; border-radius: 18px; border: 1px solid ${v.t.line}; background: ${v.t.soft}; color: ${v.t.ink}; text-align: right; display: flex; flex-direction: column; justify-content: space-between; gap: 14px`)}>
 <span style={css("display: flex; flex-direction: column; gap: 6px")}>
 <span style={css("font-size: 16px; font-weight: 500; line-height: 1.5")}>{dm.name}</span>
@@ -3792,7 +3935,7 @@ class Component extends React.Component {
 <button className="press" onClick={v.openZero} style={css(`background: none; border: none; color: ${v.t.ink}; font-size: 15px; padding: 0; min-height: 40px; text-decoration: underline`)}>كل الأسعار ←</button>
 </div>
 <div style={css("display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 48px")}>
-{(v.deskZero || []).map((dz, i54) => (<React.Fragment key={i54}>
+{(v.deskZero || []).map((dz, i56) => (<React.Fragment key={i56}>
 <button data-reveal="" className="press" onClick={dz.go} style={css(`min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: none; border: none; border-bottom: 1px solid ${v.t.line}; color: ${v.t.ink}; padding: 0; text-align: right`)}>
 <span style={css("font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{dz.name}</span>
 <span className="num" style={css("flex: none; font-size: 16px; direction: ltr")}>{dz.price}</span>
@@ -3803,7 +3946,7 @@ class Component extends React.Component {
 {(v.deskSaved) && (<>
 <section data-reveal="" aria-labelledby="dk-mine" style={css("display: flex; flex-direction: column")}>
 <h2 id="dk-mine" style={css("margin: 0 0 10px; font-size: 30px; font-weight: 600")}>تسعيراتك</h2>
-{(v.recent || []).map((rc, i55) => (<React.Fragment key={i55}>
+{(v.recent || []).map((rc, i57) => (<React.Fragment key={i57}>
 <button className="press" onClick={rc.go} style={css(`min-height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 16px; background: none; border: none; border-bottom: 1px solid ${v.t.line}; color: ${v.t.ink}; padding: 0; text-align: right`)}>
 <span style={css("font-size: 15px")}>{rc.name} <span style={css(`color: ${rc.noteFg}; font-size: 13px; margin-right: 10px`)}>{rc.note}</span></span>
 <span className="num" style={css("font-size: 16px; direction: ltr")}>{rc.range}</span>
@@ -3814,7 +3957,7 @@ class Component extends React.Component {
 <section data-reveal="" aria-labelledby="dk-how" style={css("display: flex; flex-direction: column; gap: 22px")}>
 <h2 id="dk-how" style={css("margin: 0; font-size: 30px; font-weight: 600")}>بيشتغل إزاي</h2>
 <ol style={css("margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px")}>
-{(v.deskHow || []).map((hw, i56) => (<React.Fragment key={i56}>
+{(v.deskHow || []).map((hw, i58) => (<React.Fragment key={i58}>
 <li data-reveal="" style={css(`padding: 24px; border-radius: 18px; border: 1px solid ${v.t.line}; display: flex; flex-direction: column; gap: 10px`)}>
 <span className="num" style={css(`font-size: 15px; color: ${v.t.ac}`)}>{hw.n}</span>
 <span style={css("font-size: 18px; font-weight: 600")}>{hw.title}</span>
@@ -3833,7 +3976,7 @@ class Component extends React.Component {
 <div role="row" style={css(`display: grid; grid-template-columns: minmax(0, 1fr) 160px 160px; gap: 16px; padding: 0 0 10px; border-bottom: 1px solid ${v.t.line2}; font-size: 13px; color: ${v.t.mute}`)}>
 <span role="columnheader">العربية</span><span role="columnheader">الإعلانات المستعملة</span><span role="columnheader" style={css("text-align: left")}>سعر الزيرو</span>
 </div>
-{(v.zeroAll || []).map((za, i57) => (<React.Fragment key={i57}>
+{(v.zeroAll || []).map((za, i59) => (<React.Fragment key={i59}>
 <button className="press" role="row" onClick={za.go} style={css(`min-height: 58px; display: grid; grid-template-columns: minmax(0, 1fr) 160px 160px; align-items: center; gap: 16px; background: none; border: none; border-bottom: 1px solid ${v.t.line}; color: ${v.t.ink}; padding: 0; text-align: right`)}>
 <span role="cell" style={css("font-size: 15px")}>{za.name}</span>
 <span role="cell" className="num" style={css(`font-size: 14px; color: ${v.t.mute}`)}>{za.n}</span>
@@ -3853,7 +3996,7 @@ class Component extends React.Component {
 <span style={css(`font-size: 13px; color: ${v.t.mute}`)}>مقارنة بالرينج لعربية فابريكا</span>
 </div>
 <div role="table" aria-labelledby="dk-cmp" style={css("display: flex; flex-direction: column")}>
-{(v.deskComps || []).map((dc, i58) => (<React.Fragment key={i58}>
+{(v.deskComps || []).map((dc, i60) => (<React.Fragment key={i60}>
 <button className="press" role="row" onClick={dc.go} style={css(`min-height: 58px; display: grid; grid-template-columns: minmax(0, 1fr) 180px 130px 90px; align-items: center; gap: 16px; background: none; border: none; border-bottom: 1px solid ${v.t.line}; color: ${v.t.ink}; padding: 0; text-align: right`)}>
 <span role="cell" style={css("font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap")}>{dc.name}</span>
 <span role="cell" style={css(`font-size: 13px; color: ${v.t.mute}; overflow: hidden; text-overflow: ellipsis; white-space: nowrap`)}>{dc.sub}</span>

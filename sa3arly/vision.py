@@ -334,3 +334,31 @@ def ad(facts: dict, jpegs: list | None = None) -> dict:
     if not body:
         raise VisionError("empty ad")
     return {"title": str(out.get("title") or "").strip()[:120], "text": body[:2000]}
+
+
+TRADE_PROMPT = """Two Egyptian used-car traders are doing a trade-in (بدل). Our trader (the one using the app) owns car "mine";
+the other trader brings car "theirs". The numbers below were computed by our pricing engine from today's market ads
+and each car's condition. Do NOT change or invent numbers: use only these.
+{facts}
+Write, in Egyptian Arabic as one trader messages another on WhatsApp, a short message (5 to 8 short lines) from our trader:
+- greet briefly, name both cars with year and km,
+- state the condition of each car honestly from the facts (painted / replaced parts, mechanical notes, the photo report),
+- state the difference to pay and who pays it ("difference" > 0: the other trader pays us; < 0: we pay him), and give 2 short reasons based on the facts (condition, km, year, market price),
+- end with a friendly line inviting him to agree or come see the car.
+Never mention what our trader paid for his car, his profit, or the words "سعر الشراء"/"المكسب". No emojis except at most one. No hashtags.
+Answer with JSON only: {"text": str}"""
+
+
+def trade_note(facts: dict) -> dict:
+    keep = {}
+    for side in ("mine", "theirs"):
+        v = facts.get(side) if isinstance(facts.get(side), dict) else {}
+        keep[side] = {k: v.get(k) for k in ("car", "km", "ask", "painted", "replaced", "mechanical", "report", "market") if v.get(k) not in (None, "", [], {})}
+    for k in ("difference", "market_difference"):
+        if isinstance(facts.get(k), (int, float)):
+            keep[k] = int(facts[k])
+    out = _ask(TRADE_PROMPT.replace("{facts}", json.dumps(keep, ensure_ascii=False)[:3000]), [], timeout=30, max_tokens=700)
+    text = str(out.get("text") or "").strip()
+    if not text:
+        raise VisionError("empty")
+    return {"text": text[:1500]}

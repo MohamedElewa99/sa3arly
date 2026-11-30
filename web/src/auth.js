@@ -33,7 +33,7 @@ export async function initAuth() {
     const cfg = await fetch(API + '/api/config').then((r) => r.json());
     auth.enabled = !!cfg.auth;
     auth.waOn = !!(cfg.auth && cfg.whatsapp);
-    if (cfg.vision) { Component.readPhoto = readPhoto; Component.inspectPhotos = inspectPhotos; Component.writeAd = writeAd; }
+    if (cfg.vision) { Component.readPhoto = readPhoto; Component.inspectPhotos = inspectPhotos; Component.writeAd = writeAd; Component.tradeNote = tradeNote; }
     if (auth.enabled) {
       fetch(cfg.supabaseUrl + '/auth/v1/settings', { headers: { apikey: cfg.anonKey } })
         .then((r) => r.json()).then((st) => { auth.googleOn = !!(st.external && st.external.google); refresh(); }).catch(() => {});
@@ -360,6 +360,9 @@ async function inspectPhotos(urls, makes) {
   r.sent = sent;
   return r;
 }
+
+// the trade-in message to the other trader (the numbers come from the app; the AI writes the words)
+async function tradeNote(facts) { return vision(Object.assign({ kind: 'trade' }, facts)); }
 
 // a ready ad for one car of عربياتي
 async function writeAd(car, photos) {

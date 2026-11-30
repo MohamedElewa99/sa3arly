@@ -36,13 +36,16 @@ class handler(BaseHTTPRequestHandler):
             return send(self, 503, {"error": "off"})
         body = read_json(self, 4_200_000)   # a set of small photos; Vercel itself stops at 4.5 MB
         kind = body.get("kind")
-        if kind not in ("car", "odo", "inspect", "ad"):
-            return send(self, 400, {"error": "kind car|odo|inspect|ad is required"})
+        if kind not in ("car", "odo", "inspect", "ad", "trade"):
+            return send(self, 400, {"error": "kind car|odo|inspect|ad|trade is required"})
         jpeg = jpegs = None
         if kind in ("car", "odo"):
             jpeg = vision.decode(body.get("image", ""))
             if not jpeg:
                 return send(self, 400, {"error": "image (data:image/jpeg) is required"})
+        elif kind == "trade":
+            if not (isinstance(body.get("mine"), dict) and isinstance(body.get("theirs"), dict)):
+                return send(self, 400, {"error": "mine and theirs are required"})
         else:
             jpegs = vision.decode_set(body.get("images"))
             if kind == "inspect" and not jpegs:
@@ -61,6 +64,8 @@ class handler(BaseHTTPRequestHandler):
                 return send(self, 200, vision.odometer(jpeg))
             if kind == "inspect":
                 return send(self, 200, vision.inspect(jpegs, makes))
+            if kind == "trade":
+                return send(self, 200, vision.trade_note(body))
             if kind == "ad":
                 return send(self, 200, vision.ad(body["car"], jpegs[:6]))
             send(self, 200, vision.car(jpeg, makes))

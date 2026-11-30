@@ -292,6 +292,12 @@ input[type=checkbox]:checked{transform:scale(1.12)}
     <button onClick="{{ goHomeTop }}" aria-label="سعرلي، الرئيسية" translate="no" style="background: none; border: none; padding: 0 8px; color: {{ t.ink }}; cursor: pointer; font-family: 'Aref Ruqaa', serif; font-size: 26px; font-weight: 700; line-height: 1.4">سعرلي</button>
     <span style="width: 44px" aria-hidden="true"></span>
   </header>
+  <sc-if value="{{ tradeBar }}" hint-placeholder-val="{{ false }}">
+    <div style="margin: 0 20px 8px; padding: 10px 14px; border-radius: 12px; background: {{ t.soft }}; display: flex; align-items: center; justify-content: space-between; gap: 10px">
+      <span style="font-size: 13px; line-height: 1.6; min-width: 0">بدل مع <b style="font-weight: 600">{{ tradeName }}</b>. سعّر عربية التاجر.</span>
+      <button class="press" onClick="{{ endTrade }}" style="flex: none; min-height: 34px; padding: 0 10px; border: none; background: none; color: {{ t.mute }}; font-size: 12px; text-decoration: underline">إلغاء البدل</button>
+    </div>
+  </sc-if>
   <ol aria-label="{{ flowAria }}" style="list-style: none; margin: 0; padding: 2px 20px 0; flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px">
     <sc-for list="{{ steps }}" as="s" hint-placeholder-count="4">
       <li style="display: flex; flex-direction: column; gap: 8px">
@@ -603,6 +609,51 @@ input[type=checkbox]:checked{transform:scale(1.12)}
           </div>
         </div>
         <p style="margin: 0; font-size: 12px; color: {{ t.mute }}; line-height: 1.7">الناس بتفاصل غالباً 3–5% من سعر العرض. المعارض بتشتري أقل من السعر ده عشان تكسب فيها.</p>
+      </section>
+      </sc-if>
+      <sc-if value="{{ tradeOn }}" hint-placeholder-val="{{ false }}">
+      <section aria-labelledby="trade-h" class="fu" style="margin-top: 30px; padding: 18px; border-radius: 18px; border: 1.5px solid {{ t.ac }}; display: flex; flex-direction: column; gap: 14px">
+        <div style="display: flex; flex-direction: column; gap: 4px">
+          <span style="font-size: 12px; color: {{ t.mute }}">البدل مع {{ td.mine }}</span>
+          <h2 id="trade-h" class="num" style="margin: 0; font-size: 24px; font-weight: 600; line-height: 1.4; color: {{ td.headFg }}">{{ td.head }}</h2>
+          <span style="font-size: 12px; color: {{ t.mute }}; line-height: 1.6">عربيتك بسعرك، وعربيته بأقصى سعر تاخدها بيه. حرّك "عايز تكسب فيها" تحت يتغير الحساب.</span>
+        </div>
+        <dl style="margin: 0; display: flex; flex-direction: column">
+          <sc-for list="{{ td.rows }}" as="tdr" hint-placeholder-count="4">
+            <div style="display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid {{ t.line }}">
+              <dt style="flex: none; font-size: 13px; color: {{ t.mute }}">{{ tdr.k }}</dt>
+              <dd class="num" style="margin: 0; font-size: 13px; text-align: left">{{ tdr.v }}</dd>
+            </div>
+          </sc-for>
+          <div style="display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid {{ t.line }}">
+            <dt style="flex: none; font-size: 13px; color: {{ t.mute }}">لو الاتنين بسعر السوق</dt>
+            <dd class="num" style="margin: 0; font-size: 13px; text-align: left">{{ td.mkt }}</dd>
+          </div>
+        </dl>
+        <sc-if value="{{ td.hasCondNote }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; font-size: 12px; line-height: 1.7; color: {{ t.mute }}">{{ td.condNote }}</p></sc-if>
+        <sc-if value="{{ td.hasNote }}" hint-placeholder-val="{{ false }}">
+          <label for="tradeNote" style="font-size: 13px; color: {{ t.mute }}">رسالة للتاجر التاني (عدّل فيها وانسخها)</label>
+          <textarea id="tradeNote" rows="7" value="{{ td.note }}" onChange="{{ td.onNote }}" style="width: 100%; box-sizing: border-box; resize: vertical; padding: 12px 14px; border-radius: 14px; border: none; background: {{ t.soft }}; color: {{ t.ink }}; font-family: 'Alexandria', sans-serif; font-size: 14px; line-height: 1.9"></textarea>
+          <button class="press" onClick="{{ td.copyNote }}" style="height: 44px; border-radius: 12px; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.ink }}; font-size: 14px">انسخ الرسالة</button>
+        </sc-if>
+        <button class="press" onClick="{{ td.writeNote }}" disabled="{{ td.noteBusy }}" style="height: 48px; border-radius: 12px; border: 1px solid {{ t.ink }}; background: none; color: {{ t.ink }}; font-size: 14px; font-weight: 500">{{ td.noteLabel }}</button>
+        <sc-if value="{{ td.agreeing }}" hint-placeholder-val="{{ false }}">
+          <div class="fu" style="display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 14px; background: {{ t.soft }}">
+            <label for="tdHis" style="font-size: 13px; color: {{ t.mute }}">عربيته اتحسبت عليك بكام</label>
+            <input id="tdHis" inputmode="numeric" autocomplete="off" value="{{ td.agreed.his }}" onChange="{{ td.onHis }}" style="height: 48px; border-radius: 12px; border: 1px solid {{ t.line2 }}; background: {{ t.bg }}; color: {{ t.ink }}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 17px; direction: ltr; text-align: right">
+            <div role="radiogroup" aria-label="مين يدفع الفرق" style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 12px; background: {{ t.soft }}">
+              <sc-for list="{{ td.payers }}" as="tp" hint-placeholder-count="2"><button class="press" role="radio" aria-checked="{{ tp.sel }}" onClick="{{ tp.pick }}" style="height: 38px; border-radius: 9px; border: none; background: {{ tp.bg }}; color: {{ tp.fg }}; font-size: 13px">{{ tp.label }}</button></sc-for>
+            </div>
+            <label for="tdDiff" style="font-size: 13px; color: {{ t.mute }}">الفرق اللي اتفقتوا عليه</label>
+            <input id="tdDiff" inputmode="numeric" autocomplete="off" value="{{ td.agreed.diff }}" onChange="{{ td.onDiff }}" style="height: 48px; border-radius: 12px; border: 1px solid {{ t.line2 }}; background: {{ t.bg }}; color: {{ t.ink }}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 17px; direction: ltr; text-align: right">
+            <span class="num" style="font-size: 12px; color: {{ t.mute }}">{{ td.soldFor }}</span>
+            <button class="press" onClick="{{ td.done }}" style="height: 50px; border-radius: 12px; border: none; background: {{ t.ac }}; color: #FFFFFF; font-size: 15px; font-weight: 600">سجّل البدل</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ td.notAgreeing }}" hint-placeholder-val="{{ true }}">
+          <button class="press" onClick="{{ td.startAgree }}" style="height: 50px; border-radius: 12px; border: none; background: {{ t.ac }}; color: #FFFFFF; font-size: 15px; font-weight: 600">اتفقنا، سجّل البدل</button>
+        </sc-if>
+        <button class="press" onClick="{{ endTrade }}" style="align-self: center; min-height: 34px; padding: 0 10px; border: none; background: none; color: {{ t.mute }}; font-size: 13px">إلغاء البدل</button>
       </section>
       </sc-if>
       <sc-if value="{{ isDealer }}" hint-placeholder-val="{{ true }}">
@@ -1039,6 +1090,12 @@ input[type=checkbox]:checked{transform:scale(1.12)}
         <span style="font-size: 12px; color: {{ t.mute }}">ملاحظات</span>
         <p style="margin: 0; font-size: 14px; line-height: 1.8; white-space: pre-wrap">{{ myO.notes }}</p>
       </div>
+    </sc-if>
+    <sc-if value="{{ myO.canTrade }}" hint-placeholder-val="{{ false }}">
+      <button class="press" onClick="{{ myO.startTrade }}" style="flex: none; height: 50px; border-radius: 14px; border: none; background: {{ t.ac }}; color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px">
+        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h12l-3-3M17 13H5l3 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        بدل: تاجر جايب عربية
+      </button>
     </sc-if>
     <sc-if value="{{ myO.adIdle }}" hint-placeholder-val="{{ false }}">
       <button class="press" onClick="{{ myO.writeAd }}" style="flex: none; height: 50px; border-radius: 14px; border: 1px solid {{ t.ink }}; background: none; color: {{ t.ink }}; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px">
@@ -2278,6 +2335,21 @@ class Component extends DCLogic {
     Component.adminReport().then(function (d) { self.setState({ admin: { data: d } }); },
       function (e) { self.setState({ admin: { err: e && e.status === 403 ? 'الصفحة دي لصاحب التطبيق بس.' : 'ماقدرناش نجيب الأرقام، جرّب تاني.' } }); });
   }
+  // بدل: one of my cars against the car a trader brings. The incoming car goes through the normal pricing steps.
+  startTrade(item) {
+    var S = this.state, stash = {};
+    if (S.mine) this.setState(Object.assign({ mine: null }, S.mine.stash));
+    this.setState({ trade: { item: item, agreed: null }, myOpen: null, myDel: false, ad: null,
+      paint: {}, ex: {}, exOther: false, mech: {}, mo: {}, oth: {}, extras: [], ai: null, vis: { busy: false, note: '' },
+      carSet: false, picked: {}, kmSet: false, agencyKm: 0, screen: 'car', dir: 'f', deskPage: null });
+  }
+  endTrade() { this.setState({ trade: null }); }
+  startMineFromFlow(cost) {
+    var S = this.state, stash = {};
+    Component.KEEP.concat(['extras', 'vis', 'ai']).forEach(function (k) { stash[k] = S[k]; });
+    this.setState({ mine: { id: null, stash: stash }, my: { price: '', status: 'available', notes: '', cost: cost ? Math.round(cost).toLocaleString('en-US') : '', exp: '' },
+      myBusy: false, screen: 'mysave', dir: 'f' });
+  }
   // the owner's month: sales, profit, loss
   openLedger(month) {
     var self = this, A = Component.auth;
@@ -2318,6 +2390,7 @@ class Component extends DCLogic {
     if (S.tour != null) { this.endTour(); return true; }
     if (S.team) { this.setState({ team: null }); return true; }
     if (S.ledger) { this.setState({ ledger: null }); return true; }
+    if (S.trade && S.trade.agreed) { this.setState({ trade: Object.assign({}, S.trade, { agreed: null }) }); return true; }
     if (S.admin) { this.setState({ admin: null }); return true; }
     if (S.profile) { this.setState({ profile: false, pf: null }); return true; }
     if (S.receipt) { this.setState({ receipt: false }); return true; }
@@ -3279,6 +3352,7 @@ class Component extends DCLogic {
         details: { paint: paintNames, repl: replNames, other: exNames, mech: mechNames,
           report: aiKeep ? { score: aiKeep.score, summary: aiKeep.summary, defects: aiKeep.defs.map(function (d) { return d.what; }) } : null,
           market: finalLo > 0 && finalHi > 0 ? { lo: finalLo, hi: finalHi } : null,
+          cond: mid > 0 ? { pct: Math.round((paintDed + replDed + exDed + aiDed) / mid * 1000) / 1000, mech: [mLo, mHi] } : null,
           raw: { ai: aiKeep, paint: st.paint, ex: st.ex, exOther: st.exOther, mech: st.mech, mo: st.mo, oth: st.oth, body: st.body, agencyKm: st.agencyKm } } };
       if (isBoss) { body.cost = myCostN || null; body.expenses = myExpN || null; }
       var id = st.mine && st.mine.id;
@@ -3293,6 +3367,20 @@ class Component extends DCLogic {
       }, function () { self.setState({ myBusy: false }); self.flashMsg('ماتحفظتش، جرّب تاني'); });
     };
     var mo2 = S.myOpen;
+    // البدل: both cars priced now by the same engine, with their condition; the AI only explains
+    var TR = S.trade && S.trade.item;
+    var trade = !TR ? null : (function () {
+      var c = TR.car, live = Component.remoteQuote ? Component.remoteQuote(c, TR.km) : null;
+      var cond = (TR.details && TR.details.cond) || null, pct = cond ? cond.pct || 0 : 0, mech = cond && cond.mech ? (cond.mech[0] + cond.mech[1]) / 2 : 0;
+      var myLo = live ? r5(live.low * (1 - pct) - mech) : 0, myHi = live ? r5(live.high * (1 - pct) - mech) : 0;
+      var myMid = (myLo + myHi) / 2, theirMid = (finalLo + finalHi) / 2, theirBuy = r5(theirMid - S.margin);
+      var ask = TR.price || 0;
+      var dir = function (v) { return v === 0 ? 'من غير فرق' : v > 0 ? 'هو يدفعلك ' + fmt(v) + ' ج' : 'انت تدفعله ' + fmt(-v) + ' ج'; };
+      var mkt = live ? r5(myMid - theirMid) : null, deal = r5((ask || myMid) - theirBuy);
+      return { name: carName(c) + (c.trim ? ' ' + c.trim : '') + '، ' + fmt(TR.km) + ' كم', ask: ask, live: !!live, waiting: !live && !!(Component.quoteLoading && Component.quoteLoading(c, TR.km)),
+        myLo: myLo, myHi: myHi, myMid: myMid, theirLo: finalLo, theirHi: finalHi, theirMid: theirMid, theirBuy: theirBuy,
+        mkt: mkt, deal: deal, mktTxt: mkt == null ? 'بنجيب سعر عربيتك…' : dir(mkt), dealTxt: dir(deal), condKnown: !!cond };
+    })();
     var myRows = !mo2 ? [] : [
       ['الفئة', mo2.car.trim || '—'], ['العداد', fmt(mo2.km) + ' كم'],
       ['الدهان', (mo2.details.paint || []).length || (mo2.details.repl || []).length
@@ -3479,6 +3567,60 @@ class Component extends DCLogic {
       teamBtn: TM.size ? 'الفريق ' + TM.size : 'ضيف فريقك',
       openTeam: function () { self.openTeam(); },
       openLedger: function () { self.openLedger(); },
+      tradeOn: !!trade && S.screen === 'result', tradeBar: !!trade && ['car', 'paint', 'mech'].indexOf(S.screen) >= 0,
+      tradeName: trade ? trade.name : '',
+      endTrade: function () { self.endTrade(); },
+      td: !trade ? {} : {
+        mine: trade.name, head: trade.dealTxt, headFg: trade.deal >= 0 ? t.ink : t.warn,
+        rows: [
+          { k: 'عربيتك معروضة بـ', v: trade.ask ? fmt(trade.ask) + ' ج' : 'من غير سعر' },
+          { k: 'عربيتك في السوق دلوقتي', v: trade.live ? fmt(trade.myLo) + ' لـ ' + fmt(trade.myHi) + ' ج' : trade.waiting ? 'بنحسب…' : 'مش لاقيين سعر ليها' },
+          { k: 'عربيته في السوق بحالتها', v: fmt(trade.theirLo) + ' لـ ' + fmt(trade.theirHi) + ' ج' },
+          { k: 'تاخد عربيته بحد أقصى', v: fmt(trade.theirBuy) + ' ج' + (S.margin ? ' (بمكسبك ' + fmt(S.margin) + ')' : '') }
+        ],
+        mkt: trade.mktTxt, deal: trade.dealTxt,
+        condNote: trade.condKnown ? '' : 'عربيتك متسجلة من غير حالتها (دهان وميكانيكا)، فسعرها في السوق محسوب كأنها سليمة.',
+        hasCondNote: !trade.condKnown,
+        note: (S.trade && S.trade.note) || '', hasNote: !!(S.trade && S.trade.note), noteBusy: !!(S.trade && S.trade.noteBusy),
+        copyNote: function () { var txt = self.state.trade.note || ''; if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { self.flashMsg('اتنسخ'); }, function () {}); },
+        onNote: function (e) { self.setState({ trade: Object.assign({}, self.state.trade, { note: e.target.value }) }); },
+        writeNote: function () {
+          if (!Component.tradeNote || self.state.trade.noteBusy) return;
+          self.setState({ trade: Object.assign({}, self.state.trade, { noteBusy: true }) });
+          var d = TR.details || {};
+          Component.tradeNote({
+            mine: { car: TR.car, km: TR.km, ask: trade.ask || null, painted: d.paint, replaced: d.repl, mechanical: d.mech, report: d.report || null, market: trade.live ? [trade.myLo, trade.myHi] : null },
+            theirs: { car: car, km: S.km, painted: paintNames, replaced: replNames, mechanical: mechNames, report: S.ai ? { score: S.ai.score, summary: S.ai.summary } : null, market: [finalLo, finalHi] },
+            difference: trade.deal, market_difference: trade.mkt
+          }).then(function (r) { self.setState({ trade: Object.assign({}, self.state.trade, { noteBusy: false, note: r.text }) }); },
+            function () { self.setState({ trade: Object.assign({}, self.state.trade, { noteBusy: false }) }); self.flashMsg('الرسالة ماتكتبتش، جرّب تاني'); });
+        },
+        agreeing: !!(S.trade && S.trade.agreed), notAgreeing: !(S.trade && S.trade.agreed), agreed: (S.trade && S.trade.agreed) || {},
+        noteLabel: S.trade && S.trade.noteBusy ? 'بنكتب…' : S.trade && S.trade.note ? 'اكتب رسالة تانية' : 'اكتبلي رسالة أبعتها للتاجر',
+        startAgree: function () { self.setState({ trade: Object.assign({}, self.state.trade, { agreed: { his: Math.round(trade.theirBuy).toLocaleString('en-US'), diff: Math.round(Math.abs(trade.deal)).toLocaleString('en-US'), payer: trade.deal >= 0 ? 'him' : 'me' } }) }); },
+        onHis: function (e) { var d = digits(e.target.value); self.setState({ trade: Object.assign({}, self.state.trade, { agreed: Object.assign({}, self.state.trade.agreed, { his: d ? parseInt(d, 10).toLocaleString('en-US') : '' }) }) }); },
+        onDiff: function (e) { var d = digits(e.target.value); self.setState({ trade: Object.assign({}, self.state.trade, { agreed: Object.assign({}, self.state.trade.agreed, { diff: d ? parseInt(d, 10).toLocaleString('en-US') : '' }) }) }); },
+        payers: [['him', 'هو يدفع'], ['me', 'انا أدفع']].map(function (p) {
+          var on = S.trade && S.trade.agreed && S.trade.agreed.payer === p[0];
+          return { label: p[1], sel: on ? 'true' : 'false', bg: on ? t.ink : 'transparent', fg: on ? t.bg : t.ink,
+            pick: function () { self.setState({ trade: Object.assign({}, self.state.trade, { agreed: Object.assign({}, self.state.trade.agreed, { payer: p[0] }) }) }); } };
+        }),
+        soldFor: (function () {
+          var a = S.trade && S.trade.agreed; if (!a) return '';
+          var his = parseInt(digits(a.his), 10) || 0, df = parseInt(digits(a.diff), 10) || 0;
+          return his ? 'عربيتك هتتسجل إنها اتباعت بـ ' + fmt(his + (a.payer === 'me' ? -df : df)) + ' ج' : '';
+        })(),
+        done: function () {
+          var a = self.state.trade.agreed, his = parseInt(digits(a.his), 10) || 0, df = parseInt(digits(a.diff), 10) || 0;
+          if (!his) return self.flashMsg('اكتب عربيته اتحسبت بكام');
+          var soldAt = his + (a.payer === 'me' ? -df : df), id = TR.id;
+          A.carEdit(id, { status: 'sold', sold_price: soldAt, notes: ((TR.notes ? TR.notes + '\n' : '') + 'اتباعت بدل بـ ' + carName(car) + ' ' + car.year + (df ? '، فرق ' + fmt(df) + (a.payer === 'me' ? ' دفعته' : ' اتدفعلك') : '')).slice(0, 2000) }).then(function () {
+            self.setState({ trade: null });
+            self.startMineFromFlow(his);
+            self.flashMsg('عربيتك اتعلّمت إنها اتباعت. كمّل وضيف عربيته لعربياتك');
+          }, function () { self.flashMsg('ماتسجلش، جرّب تاني'); });
+        }
+      },
       ledgerOn: !!S.ledger,
       lg2: !S.ledger ? {} : (function () {
         var L = S.ledger, d = L.data || {}, M = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
@@ -3600,6 +3742,7 @@ class Component extends DCLogic {
               });
             } };
         }),
+        startTrade: function () { if (!mo2.loading) self.startTrade(mo2); }, canTrade: mo2.status !== 'sold' && !mo2.loading,
         adIdle: !!Component.writeAd && !mo2.loading && !S.ad, adBusy: !!(S.ad && S.ad.busy), hasAd: !!(S.ad && !S.ad.busy && S.ad.text),
         adText: (S.ad && S.ad.text) || '', hasAdErr: !!(S.ad && S.ad.err), adErr: (S.ad && S.ad.err) || '',
         copyLabel: S.ad && S.ad.copied ? 'اتنسخ' : 'انسخ الإعلان',
