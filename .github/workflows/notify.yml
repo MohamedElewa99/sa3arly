@@ -1,0 +1,27 @@
+name: notify
+
+# The owner's daily reminder ("في جديد في معرضك النهارده؟") at about 6 pm Cairo (16:07 UTC; 7 pm in Egypt's summer time).
+# Its own concurrency group, so it never waits behind a long scrape. It signs with the key in push_keys, which only the
+# owner connection can read.
+on:
+  schedule:
+    - cron: "7 16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: { group: notify, cancel-in-progress: false }
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt pywebpush cryptography
+      - env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m sa3arly notify

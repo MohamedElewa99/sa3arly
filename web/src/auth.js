@@ -19,7 +19,7 @@ const auth = {
   garage: [],         // عربياتي: the user's own cars (list rows: cover photo only)
   garageReady: false,
   google, signIn, signUp, resetPass, newPass, signOut, save, remove, pending, takePending, saveProfile, photo,
-  carGet, carAdd, carEdit, carRemove, carPhotos, waStart, waWait, teamGet, teamAdd, teamRemove, ledgerGet,
+  carGet, carAdd, carEdit, carRemove, carPhotos, waStart, waWait, teamGet, teamAdd, teamRemove, ledgerGet, pushState, pushOn, pushOff, pushSupported,
   team: { owner: true },
 };
 Component.auth = auth;
@@ -224,6 +224,26 @@ async function carEdit(id, fields) {
 // the showroom's team (owner only): people added by email work on the same cars, without the buy price
 async function teamGet() { return call('GET', '/api/garage?team=1'); }
 async function ledgerGet(month) { return call('GET', '/api/garage?ledger=' + month); }
+
+// the daily reminder on this phone (owner only). Asking for permission must come from a tap.
+function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+async function pushState() { return call('GET', '/api/garage?push=1'); }
+async function pushOn() {
+  if (!pushSupported()) { const e = new Error('unsupported'); e.code = 'unsupported'; throw e; }
+  const st = await pushState();
+  if (!st.key) { const e = new Error('no key'); e.code = 'nokey'; throw e; }
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') { const e = new Error('denied'); e.code = 'denied'; throw e; }
+  const reg = await navigator.serviceWorker.ready;
+  const raw = atob(st.key.replace(/-/g, '+').replace(/_/g, '/') + '='.repeat((4 - st.key.length % 4) % 4));
+  const key = Uint8Array.from(raw, (c) => c.charCodeAt(0));
+  const sub = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  return call('POST', '/api/garage?push=1', { subscription: sub.toJSON() });
+}
+async function pushOff() {
+  try { const reg = await navigator.serviceWorker.ready; const sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { /* already gone */ }
+  return call('DELETE', '/api/garage?push=1');
+}
 async function teamAdd(email) { return call('POST', '/api/garage?team=1', { email }); }
 async function teamRemove(email) { return call('DELETE', '/api/garage?team=1&email=' + encodeURIComponent(email)); }
 

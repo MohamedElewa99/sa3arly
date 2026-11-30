@@ -5,7 +5,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))  # repo root, for the sa3arly package
 
-from sa3arly import garage  # noqa: E402
+from sa3arly import garage, push  # noqa: E402
 from sa3arly.http_shared import connect, query, read_json, send, user_info  # noqa: E402
 
 
@@ -50,6 +50,8 @@ class handler(BaseHTTPRequestHandler):
                         "size": len(garage.team(cx, sc["shop"])) if sc["owner"] else 0}
                 if "team" in q:
                     return send(self, 200, dict(info, members=garage.team(cx, sc["shop"]) if sc["owner"] else []))
+                if "push" in q:
+                    return send(self, 200, {"key": push.public_key(cx), "on": push.subscribed(cx, u["id"]), "owner": sc["owner"]})
                 if "ledger" in q:
                     if not sc["owner"]:
                         return send(self, 403, {"error": "owner only"})
@@ -65,6 +67,18 @@ class handler(BaseHTTPRequestHandler):
         u = signed_in(self)
         if not u:
             return
+        if "push" in query(self):                       # the daily reminder: the showroom's owner only
+            body = read_json(self, 4_000)
+            try:
+                with connect() as cx:
+                    sc = garage.scope(cx, u["id"], u["email"])
+                    if not sc["owner"]:
+                        return send(self, 403, {"error": "owner only"})
+                    if not push.save(cx, u["id"], body.get("subscription") or {}):
+                        return send(self, 400, {"error": "subscription"})
+                    return send(self, 200, {"on": True})
+            except Exception as e:
+                return send(self, 503, {"error": type(e).__name__})
         if "team" in query(self):
             body = read_json(self, 4_000)
             try:
@@ -117,6 +131,9 @@ class handler(BaseHTTPRequestHandler):
         try:
             with connect() as cx:
                 sc = garage.scope(cx, u["id"], u["email"])
+                if "push" in q:
+                    push.drop(cx, u["id"])
+                    return send(self, 200, {"on": False})
                 if "team" in q:
                     if not sc["owner"]:
                         return send(self, 403, {"error": "owner only"})

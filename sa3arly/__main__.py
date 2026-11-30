@@ -180,6 +180,7 @@ def probe(out="probe_out", headless=True):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sa3arly")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("notify", help="the daily reminder to owners who turned it on (owner connection)")
     sub.add_parser("adstyle", help="phrase counts of the collected ad texts (no whole ads)")
     sub.add_parser("rolecheck", help="can the site role read and write the users' tables? rolls everything back")
     sub.add_parser("lockdown", help="row level security on every table, nothing granted to the public API roles")
@@ -219,6 +220,14 @@ def main(argv=None):
     dl.add_argument("--max-pages", type=int, default=60)
     a = ap.parse_args(argv)
 
+    if a.cmd == "notify":
+        import os
+        import psycopg
+        from .push import send_all
+        with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as cx:
+            r = send_all(cx)
+        print(f"[notify] sent {r['sent']}, gone {r['gone']}, failed {r['failed']}")
+        return 0
     if a.cmd == "adstyle":
         import os
         import psycopg

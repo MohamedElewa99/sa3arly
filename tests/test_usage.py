@@ -47,3 +47,24 @@ def test_site_role_reads_admins_but_cannot_add_one(db):
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             with db.transaction():
                 db.execute("insert into admins values (gen_random_uuid())")
+
+
+def test_push_subscriptions_and_the_closed_key(db):
+    import psycopg
+    import pytest
+    from sa3arly import push
+    secure.migrate(db); secure.lockdown(db); secure.roles(db)
+    uid = str(uuid.uuid4())
+    assert not push.save(db, uid, {"endpoint": "http://x", "keys": {"p256dh": "a", "auth": "b"}})
+    assert push.save(db, uid, {"endpoint": "https://push.example/1", "keys": {"p256dh": "a", "auth": "b"}}) and push.subscribed(db, uid)
+    pem = push.ensure_keys(db)
+    assert pem.startswith("-----BEGIN PRIVATE KEY") and push.public_key(db) and push.ensure_keys(db) == pem
+    assert "عربية" in push.today_line(db, uid) and "ج" not in push.today_line(db, uid).replace("جديد", "")
+    with db.transaction(force_rollback=True):
+        db.execute("set local role sa3_api")
+        assert db.execute("select value from app_config where key = 'vapid_public'").fetchone()
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            with db.transaction():
+                db.execute("select private_key from push_keys")
+    push.drop(db, uid)
+    assert not push.subscribed(db, uid)

@@ -377,6 +377,7 @@ class Component extends React.Component {
     if (!A) return;
     var p = A.takePending ? A.takePending() : null, wasOpen = !!this.state.login;
     if (this.state.login === 'newpass') return;      // back from the reset link: the new-password form stays open
+    if (this._goGarage) { this._goGarage = false; this.setState({ tour: null }); this.go('garage', 'f'); }
     this.setState({ login: null, lg: {} });
     if (p && p.kind === 'save' && p.q) A.save(p.q).then(function () { self.flashMsg('دخلت، والتسعيرة اتحفظت'); }, function () { self.flashMsg('دخلت، بس التسعيرة ماتحفظتش'); });
     else if (p && p.kind === 'garage') { this.go('garage', 'f'); this.flashMsg('دخلت، دي عربياتك'); }
@@ -467,6 +468,8 @@ class Component extends React.Component {
   }
   componentDidMount() {
     if (this.state.screen === 'result' || this.state.screen === 'home') this.count();
+    // opened from the daily reminder: straight to عربياتي once signed in
+    if (/[?&]go=garage/.test(location.search)) { this._goGarage = true; try { history.replaceState(null, '', '/'); } catch (e) { /* old browser */ } }
     var me = this, seenTour = false;
     try { seenTour = !!localStorage.getItem('sa3.tour'); } catch (e) { seenTour = true; }
     if (!seenTour) {
@@ -1489,6 +1492,11 @@ class Component extends React.Component {
       self.setState({ menu: false, sheet: null, zp: null });
       self.go('garage', 'f');
     };
+    // the reminder switch: ask the server once, the first time عربياتي is on screen
+    if (S.screen === 'garage' && me && A.pushState && !S.pushSt && !self._pushAsked) {
+      self._pushAsked = true;
+      A.pushState().then(function (d) { self.setState({ pushSt: { on: !!d.on, owner: !!d.owner } }); }, function () { self._pushAsked = false; });
+    }
     var MY_ST = { available: ['متاحة', '#3FB57A'], reserved: ['محجوزة', '#E6A23C'], sold: ['اتباعت', t.mute] };
     var myAll = A.garage || [];
     var myCount = { all: myAll.length, available: 0, reserved: 0, sold: 0 };
@@ -1733,6 +1741,25 @@ class Component extends React.Component {
       teamBtn: TM.size ? 'الفريق ' + TM.size : 'ضيف فريقك',
       openTeam: function () { self.openTeam(); },
       openLedger: function () { self.openLedger(); },
+      pushShow: isBoss && !!S.pushSt && S.pushSt.owner, pushOnStr: S.pushSt && S.pushSt.on ? 'true' : 'false',
+      pushBg: S.pushSt && S.pushSt.on ? t.ac : t.line2, pushX: S.pushSt && S.pushSt.on ? -22 : 0,
+      pushNote: S.pushNote || '', hasPushNote: !!S.pushNote,
+      togglePush: function () {
+        var st = self.state.pushSt || {};
+        if (st.busy) return;
+        self.setState({ pushSt: Object.assign({}, st, { busy: true }), pushNote: '' });
+        (st.on ? A.pushOff() : A.pushOn()).then(function (d) {
+          self.setState({ pushSt: { on: !!d.on, owner: true } });
+          self.flashMsg(d.on ? 'هنفكّرك كل يوم الساعة 6 المسا' : 'وقفنا التنبيه اليومي');
+        }, function (e) {
+          var c = e && e.code, ios = /iPhone|iPad/.test(navigator.userAgent) && !(window.navigator.standalone || matchMedia('(display-mode: standalone)').matches);
+          self.setState({ pushSt: Object.assign({}, st, { busy: false }), pushNote:
+            ios || c === 'unsupported' ? 'على الآيفون التنبيهات بتشتغل من التطبيق المتسطب بس: من Safari دوس مشاركة ثم "إضافة إلى الشاشة الرئيسية"، وافتح سعرلي من الأيقونة وفعّلها من هناك.'
+            : c === 'denied' ? 'التنبيهات مقفولة لسعرلي. افتحها من إعدادات المتصفح أو الموبايل وجرّب تاني.'
+            : c === 'nokey' ? 'التنبيهات لسه بتتجهز عندنا، جرّب بعد شوية.'
+            : 'ماقدرناش نفعّل التنبيه، جرّب تاني.' });
+        });
+      },
       tradeOn: !!trade && S.screen === 'result', tradeBar: !!trade && ['car', 'paint', 'mech'].indexOf(S.screen) >= 0,
       tradeName: trade ? trade.name : '',
       endTrade: function () { self.endTrade(); },
@@ -1924,9 +1951,10 @@ class Component extends React.Component {
           var d = mo2.details || {}, id = mo2.id;
           self.setState({ ad: { busy: true } });
           Component.writeAd({ make: mo2.car.make, model: mo2.car.model, year: mo2.car.year, trim: mo2.car.trim, km: mo2.km, price: mo2.price, notes: mo2.notes,
-            painted: d.paint, replaced: d.repl, other: d.other, mechanical: d.mech, report: d.report }, mo2.photos || []).then(function (r) {
+            painted: d.paint, replaced: d.repl, other: d.other, mechanical: d.mech, report: d.report,
+            showroom: (TM.owner !== false ? P.showroom : TM.shop) || '', city: TM.owner !== false ? P.city || '' : '', phone: TM.owner !== false ? P.phone || '' : '' }, mo2.photos || []).then(function (r) {
             if (!self.state.myOpen || self.state.myOpen.id !== id) return;
-            self.setState({ ad: { text: (r.title ? r.title + '\n\n' : '') + r.text } });
+            self.setState({ ad: { text: (r.title ? '🚘 ' + r.title + '\n\n' : '') + r.text } });
           }, function (e) {
             if (!self.state.myOpen || self.state.myOpen.id !== id) return;
             self.setState({ ad: null });
@@ -3031,6 +3059,15 @@ class Component extends React.Component {
 <h1 style={css("margin: 0; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: 40px; line-height: 1.1")}>{v.myHead}</h1>
 {(v.isBoss) && (<><button className="press" onClick={v.openTeam} style={css(`flex: none; min-height: 38px; padding: 0 14px; border-radius: 10px; border: 1px solid ${v.t.line2}; background: none; color: ${v.t.ink}; font-size: 13px`)}>{v.teamBtn}</button></>)}
 </div>
+{(v.pushShow) && (<>
+<div style={css(`margin-top: 6px; min-height: 54px; padding: 0 16px; border-radius: 14px; border: 1px solid ${v.t.line2}; display: flex; align-items: center; justify-content: space-between; gap: 12px`)}>
+<span style={css("display: flex; flex-direction: column; gap: 2px")}><span style={css("font-size: 14px; font-weight: 500")}>تنبيه كل يوم</span><span style={css(`font-size: 12px; color: ${v.t.mute}`)}>الساعة 6 المسا: في جديد في معرضك النهارده؟</span></span>
+<button className="press" onClick={v.togglePush} role="switch" aria-checked={v.pushOnStr} aria-label="تنبيه كل يوم" style={css(`flex: none; width: 52px; height: 30px; border-radius: 9px; border: none; background: ${v.pushBg}; position: relative; padding: 0`)}>
+<span style={css(`position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; background: #FFFFFF; transform: translateX(${v.pushX}px); transition: transform .25s ease`)}></span>
+</button>
+</div>
+{(v.hasPushNote) && (<><p role="alert" style={css(`margin: 0; font-size: 12px; line-height: 1.8; color: ${v.t.mute}`)}>{v.pushNote}</p></>)}
+</>)}
 {(v.isBoss) && (<>
 <button className="press" onClick={v.openLedger} style={css(`margin-top: 6px; min-height: 54px; padding: 0 16px; border-radius: 14px; border: none; background: ${v.t.soft}; color: ${v.t.ink}; display: flex; align-items: center; justify-content: space-between; gap: 12px; text-align: right`)}>
 <span style={css("display: flex; flex-direction: column; gap: 2px")}><span style={css("font-size: 15px; font-weight: 600")}>حسابات الشهر</span><span style={css(`font-size: 12px; color: ${v.t.mute}`)}>بعت كام، كسبت كام، خسرت كام</span></span>

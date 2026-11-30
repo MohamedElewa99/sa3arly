@@ -243,17 +243,30 @@ Rules:
 - If the photos show no car, make is null, score is null and summary says so.
 {hints}"""
 
-AD_PROMPT = """Write a used-car ad for an Egyptian dealer to post on Facebook Marketplace / Hatla2ee / OLX.
+AD_PROMPT = """You write used-car ads for an Egyptian showroom, to post on Facebook Marketplace, Hatla2ee and OLX.
+Write it the way the best Egyptian dealers do. From 4,000 real ads we collected, good dealer ads look like this:
+- About 10 to 16 short lines, each starting with the same marker (use "✅" for every line after the title).
+- The title line first: make, model, year, trim, then one strong point (for example "فابريكا بالكامل" or "أعلى فئة").
+- Then one fact per line, in this order, each only if the facts or the photos support it:
+  العداد ("العداد 85 ألف كم"), the paint (the dealers' exact words: "فابريكا بالكامل" when nothing is painted or replaced;
+  otherwise "فابريكا بالكامل ما عدا <the parts>" or "رش <the parts>"; "فابريكا دواخل" only if the interior is untouched),
+  mechanics ("موتور وفتيس فابريكا" / "لا تحتاج أي مصروف" only when no mechanical issue is listed; otherwise state the issue plainly),
+  maintenance ("جميع الصيانات في التوكيل" only if the notes say so), tyres / battery (only if the notes say new),
+  features you can see in the photos (فتحة سقف، سقف بانوراما، فرش جلد، شاشة، كاميرا خلفية، حساسات ركن، جنوط سبور، مثبت سرعة، زجاج كهرباء)
+  or that the notes list, licence ("الرخصة سارية لحد ..." only if given), owner history ("مالك أول" only if given).
+- Then "السعر المطلوب: <price> جنيه قابل للتفاوض البسيط" if a price is given (no price line otherwise).
+- Then "📍 المعاينة في <showroom / city>" and "📞 <phone>" only if they are in the facts.
+- Last line, a dealer's closing: "للجادين فقط" or "يبارك لصاحب النصيب".
 The car (facts from the dealer, JSON): {facts}
 {photos}
 Answer with JSON only: {"title": str, "text": str}
 Rules:
-- Egyptian Arabic, the way good dealers write: clear, confident, short lines. No English except the car's name and trim.
-- "title": one line: make, model, year, trim and the strongest selling point (max 70 characters).
-- "text": 6 to 12 short lines separated by \n: the car and year, km, the condition, what is original and what was painted or changed EXACTLY as the facts say, notable features you can see in the photos or that the trim is known for, the price if given (with "قابل للتفاوض البسيط" only if no note says otherwise), and a last line asking serious buyers to message or call.
-- Be honest: use only the facts given and what the photos clearly show. If the facts list painted or replaced parts or mechanical issues, mention them plainly in one line; hiding them loses the buyer at the inspection. Never write "فابريكا بالكامل" unless the facts say nothing is painted or replaced.
-- Do not invent a phone number, a location, an owner count, a licence date or service history.
-- At most 3 emojis in the whole text, none in the title. No hashtags.
+- Egyptian Arabic, dealers' spelling. Numbers as digits with thousands separators. English only for the car's name and trim.
+- "title" is the title line without the marker (max 80 characters); "text" is all the lines after it, separated by \n.
+- Be honest: only the facts and what the photos clearly show. Painted, replaced or mechanical issues in the facts must appear, in one line each;
+  hiding them loses the buyer at the inspection. Never write "فابريكا بالكامل" if anything is painted or replaced.
+- Never invent a phone, a place, a licence date, a service history, an owner count, a contract type or a feature.
+- No hashtags, no English sentences, no more than 3 other emojis in the whole ad.
 """
 
 
@@ -324,12 +337,13 @@ def inspect(jpegs: list, makes: list[str] | None = None) -> dict:
 
 def ad(facts: dict, jpegs: list | None = None) -> dict:
     """A ready ad for one car of the dealer's stock, from what he saved about it (and its photos when there are any)."""
-    keep = {k: facts.get(k) for k in ("make", "model", "year", "trim", "km", "price", "notes", "painted", "replaced", "other", "mechanical", "report")
+    keep = {k: facts.get(k) for k in ("make", "model", "year", "trim", "km", "price", "notes", "painted", "replaced", "other", "mechanical", "report",
+                                      "showroom", "city", "phone")
             if facts.get(k) not in (None, "", [], {})}
     text = json.dumps(keep, ensure_ascii=False)[:2500]
     photos = (f"{len(jpegs)} photos of the car are attached: use what they clearly show (colour, body style, visible features)."
               if jpegs else "No photos are attached: write from the facts only and do not describe the colour.")
-    out = _ask(AD_PROMPT.replace("{facts}", text).replace("{photos}", photos), jpegs or [], timeout=40, max_tokens=900)
+    out = _ask(AD_PROMPT.replace("{facts}", text).replace("{photos}", photos), jpegs or [], timeout=40, max_tokens=1400)
     body = str(out.get("text") or "").strip()
     if not body:
         raise VisionError("empty ad")

@@ -32,7 +32,7 @@ end $$;
 # the owner turns login on when he gives each one its password. Until then the site connects as the owner and steps
 # down into sa3_api at the start of every request (SET LOCAL ROLE), so its queries run with sa3_api's rights only.
 # Same as db/migrations/008_roles.sql.
-USER_TABLES = ("profiles", "saved_quotes", "my_cars", "phone_logins", "vision_uses", "visits", "seen_users", "team_members")
+USER_TABLES = ("profiles", "saved_quotes", "my_cars", "phone_logins", "vision_uses", "visits", "seen_users", "team_members", "push_subs")
 READ_ONLY = ("admins",)            # the site may check who is an admin, never make one
 
 ROLES = """do $$
@@ -55,10 +55,12 @@ begin
     end if;
   end loop;
   for t in select tablename from pg_tables where schemaname = 'public' loop
-    mine := t.tablename = any (array['profiles', 'saved_quotes', 'my_cars', 'phone_logins', 'vision_uses', 'visits', 'seen_users', 'team_members']);
+    mine := t.tablename = any (array['profiles', 'saved_quotes', 'my_cars', 'phone_logins', 'vision_uses', 'visits', 'seen_users', 'team_members', 'push_subs']);
     execute format('drop policy if exists sa3_api on public.%I', t.tablename);
     execute format('drop policy if exists sa3_scraper on public.%I', t.tablename);
-    if t.tablename = 'admins' then
+    if t.tablename = 'push_keys' then
+      null;                                   -- the signing key: no working role may read it
+    elsif t.tablename in ('admins', 'app_config') then
       execute format('grant select on public.%I to sa3_api', t.tablename);
       execute format('create policy sa3_api on public.%I for select to sa3_api using (true)', t.tablename);
     elsif mine then
@@ -75,7 +77,7 @@ begin
   for t in select s.relname as seq, c.relname as tab from pg_class s join pg_depend d on d.objid = s.oid and d.deptype in ('a', 'i')
            join pg_class c on c.oid = d.refobjid join pg_namespace n on n.oid = s.relnamespace
            where s.relkind = 'S' and n.nspname = 'public' loop
-    mine := t.tab = any (array['profiles', 'saved_quotes', 'my_cars', 'phone_logins', 'vision_uses', 'visits', 'seen_users', 'team_members']);
+    mine := t.tab = any (array['profiles', 'saved_quotes', 'my_cars', 'phone_logins', 'vision_uses', 'visits', 'seen_users', 'team_members', 'push_subs']);
     execute format('grant usage, select on sequence public.%I to %I', t.seq, case when mine then 'sa3_api' else 'sa3_scraper' end);
   end loop;
 end $$;
@@ -96,7 +98,8 @@ def ddl(cx, sql: str) -> None:
 def migrate(cx) -> None:
     """Every table the app needs, made by the owner so the working roles never need to create anything."""
     from . import garage, ml, phone_login, profile, saved, usage
-    for sql in (usage.MIGRATION, profile.MIGRATION, profile.ROLE_MIGRATION, saved.MIGRATION, garage.MIGRATION, phone_login.MIGRATION, ml.MIGRATION,
+    from . import push
+    for sql in (push.MIGRATION, usage.MIGRATION, profile.MIGRATION, profile.ROLE_MIGRATION, saved.MIGRATION, garage.MIGRATION, phone_login.MIGRATION, ml.MIGRATION,
                 "create table if not exists vision_uses (user_id uuid not null, at timestamptz not null default now())"):
         cx.execute(sql)
 
@@ -163,6 +166,14 @@ def rolecheck(cx) -> bool:
         print("[rolecheck] admins (write): ALLOWED, should be refused")
     except psycopg.errors.InsufficientPrivilege:
         print("[rolecheck] admins (write): refused, ok")
+    try:
+        with cx.transaction(force_rollback=True):
+            cx.execute("set local role sa3_api")
+            cx.execute("select count(*) from push_keys")
+        ok = False
+        print("[rolecheck] push_keys: READABLE by the site, should be closed")
+    except psycopg.errors.InsufficientPrivilege:
+        print("[rolecheck] push_keys: closed to the site, ok")
     ok = site_check(cx) and ok
     return ok
 
