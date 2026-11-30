@@ -454,11 +454,18 @@ class Component extends React.Component {
       self.setState(patch);
     }, fail);
   }
-  flashMsg(m) {
-    var self = this;
+  // a pill drops in from the top with a coloured tick, then slides back up (c: the tick colour, e.g. the new status)
+  flashMsg(m, c) {
+    var self = this, show = function () {
+      self.setState({ flash: m, flashC: c || null, flashOut: false });
+      self._flashT = setTimeout(function () {
+        self.setState({ flashOut: true });
+        self._flashT = setTimeout(function () { self.setState({ flash: '', flashOut: false }); }, 240);
+      }, 2400);
+    };
     clearTimeout(this._flashT);
-    this.setState({ flash: m });
-    this._flashT = setTimeout(function () { self.setState({ flash: '' }); }, 2800);
+    if (this.state.flash) { this.setState({ flash: '' }); requestAnimationFrame(show); }   // a new message plays its entrance again
+    else show();
   }
   paintHex() { return this.state.dark ? '#000000' : '#F5F6F7'; }
   pick(k) {
@@ -1718,7 +1725,7 @@ class Component extends React.Component {
       googleOn: A.googleOn !== false,
       closeLogin: function () { if (A.pending) A.pending(null); if (self._waCtl) self._waCtl.stop = true; self.setState({ login: null, wa: null, lg: {} }); },
       editEmail: function () { self.setState({ loginSent: false, lg: { mode: 'in' } }); },
-      hasFlash: !!S.flash, flash: S.flash,
+      hasFlash: !!S.flash, flash: S.flash, flashCls: S.flashOut ? 'out' : '', flashC: S.flashC || t.ac,
       isDealer: isDealer, isUser: !isDealer, showBuyRow: isDealer && !S.hideBuy,
       goHomeTop: function () { self.setState({ sheet: null, zp: null, menu: false, myOpen: null }); self.go('home', 'b'); },
       isGarage: S.screen === 'garage', isMySave: S.screen === 'mysave', openGarage: openGarage,
@@ -1908,7 +1915,9 @@ class Component extends React.Component {
         doSold: function () {
           var v = parseInt(digits(self.state.myOpen.askSold), 10) || null, prev = self.state.myOpen.status;
           self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: 'sold', askSold: null, soldPrice: v }) });
-          A.carEdit(mo2.id, v ? { status: 'sold', sold_price: v } : { status: 'sold' }).then(function () { self.flashMsg('اتسجلت إنها اتباعت' + (v ? ' بـ ' + fmt(v) : '')); }, function () {
+          if (Component.confetti) Component.confetti();
+          self.flashMsg('مبروك! اتباعت' + (v ? ' بـ ' + fmt(v) + ' ج' : ''), '#3FB57A');
+          A.carEdit(mo2.id, v ? { status: 'sold', sold_price: v } : { status: 'sold' }).then(null, function () {
             if (self.state.myOpen && self.state.myOpen.id === mo2.id) self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: prev }) });
             self.flashMsg('ماتغيرتش، جرّب تاني');
           });
@@ -1933,8 +1942,9 @@ class Component extends React.Component {
               if (on) return;                          // works while the photos are still loading
               if (k === 'sold') return self.setState({ myOpen: Object.assign({}, self.state.myOpen, { askSold: mo2.price ? Math.round(mo2.price).toLocaleString('en-US') : '' }) });
               var prev = self.state.myOpen.status;
-              self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: k }) });
-              A.carEdit(mo2.id, { status: k }).then(function () { self.flashMsg('بقت ' + MY_ST[k][0]); }, function () {
+              self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: k, askSold: null }) });   // another status closes the "sold for how much" box
+              self.flashMsg('بقت ' + MY_ST[k][0], MY_ST[k][1]);
+              A.carEdit(mo2.id, { status: k }).then(null, function () {
                 if (self.state.myOpen && self.state.myOpen.id === mo2.id) self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: prev }) });
                 self.flashMsg('ماتغيرتش، جرّب تاني');
               });
@@ -3310,6 +3320,7 @@ class Component extends React.Component {
 </dl>
 {(v.myO.asking) && (<>
 <div className="fu" style={css(`display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: ${v.t.soft}`)}>
+<p className="pop" style={css("margin: 0; font-size: 22px; font-weight: 700; color: #3FB57A")}>مبروك! 🎉</p>
 <label htmlFor="soldAt" style={css("font-size: 14px; font-weight: 500")}>اتباعت بكام؟</label>
 <input id="soldAt" inputMode="numeric" autoComplete="off" value={v.myO.soldVal} onChange={v.myO.onSold} style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.bg}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 18px; direction: ltr; text-align: right`)} />
 <div style={css("display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px")}>
@@ -3866,7 +3877,10 @@ class Component extends React.Component {
 </div>
 </>)}
 {(v.hasFlash) && (<>
-<div className="toast" role="status" aria-live="polite" style={css(`position: absolute; left: 50%; top: 72px; transform: translateX(-50%); z-index: 14; padding: 12px 18px; border-radius: 12px; background: ${v.t.ink}; color: ${v.t.bg}; font-size: 14px; line-height: 1.6; text-align: center; width: max-content; max-width: calc(100% - 40px); box-sizing: border-box; box-shadow: 0 8px 24px rgba(0,0,0,0.25)`)}>{v.flash}</div>
+<div className={`toast ${v.flashCls}`} role="status" aria-live="polite" style={css(`position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 14; display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 10px; border-radius: 999px; background: ${v.t.soft}; color: ${v.t.ink}; border: 1px solid ${v.t.line2}; font-size: 14px; font-weight: 500; line-height: 1.6; width: max-content; max-width: calc(100% - 40px); box-sizing: border-box; box-shadow: 0 12px 32px rgba(0,0,0,0.4)`)}>
+<span className="tdot" aria-hidden="true" style={css(`flex: none; width: 24px; height: 24px; border-radius: 50%; background: ${v.flashC}; display: grid; place-items: center`)}><svg width="12" height="12" viewBox="0 0 12 12"><path className="tick" d="M2.5 6.2l2.3 2.3 4.7-4.9" stroke="#000000" strokeWidth="1.9" fill="none" strokeLinecap="round" strokeLinejoin="round"></path></svg></span>
+<span>{v.flash}</span>
+</div>
 </>)}
 {(v.menu) && (<>
 <div style={css("position: absolute; inset: 0; z-index: 10")}>

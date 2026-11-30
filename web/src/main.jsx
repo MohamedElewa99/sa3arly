@@ -68,6 +68,28 @@ if (!calm && 'MutationObserver' in window) {
   }).observe(document.body, { childList: true, subtree: true });
 }
 
+// a short confetti burst (selling a car): ~36 pieces, transform/opacity only, removed when done
+Component.confetti = () => {
+  if (calm || !document.body.animate) return;
+  const cols = ['#3FB57A', '#E6A23C', '#4C8DFF', '#E5484D', '#F5F6F7'], box = document.createElement('div');
+  box.setAttribute('aria-hidden', 'true');
+  box.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden';
+  document.body.appendChild(box);
+  const W = innerWidth, H = innerHeight;
+  for (let i = 0; i < 36; i++) {
+    const p = document.createElement('i'), w = 6 + Math.random() * 5;
+    p.style.cssText = `position:absolute;left:${W / 2}px;top:${H * 0.42}px;width:${w}px;height:${w * 1.6}px;border-radius:2px;background:${cols[i % cols.length]}`;
+    box.appendChild(p);
+    const a = Math.random() * Math.PI * 2, r = 120 + Math.random() * 160, dx = Math.cos(a) * r, dy = Math.sin(a) * r - 140;
+    p.animate([
+      { transform: 'translate(-50%,-50%) rotate(0) scale(.4)', opacity: 1 },
+      { transform: `translate(${dx}px,${dy}px) rotate(${Math.random() * 540}deg) scale(1)`, opacity: 1, offset: 0.45 },
+      { transform: `translate(${dx * 1.15}px,${dy + 360}px) rotate(${Math.random() * 900}deg) scale(.9)`, opacity: 0 },
+    ], { duration: 1300 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' });
+  }
+  setTimeout(() => box.remove(), 2000);
+};
+
 function Root() {
   return <Component night={night} ref={(r) => { if (r) { appRef = r; bindApp(r); bindAuth(r); } }} />;
 }

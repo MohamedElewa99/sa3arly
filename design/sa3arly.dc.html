@@ -105,8 +105,16 @@ input[type=checkbox]:checked{transform:scale(1.12)}
 @keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(227,35,44,0)}50%{box-shadow:0 0 0 7px rgba(227,35,44,.22)}}
 [data-scr="home"]>footer .press{animation:breathe 3.4s ease-in-out 1.5s infinite}
 /* messages slide up from the bottom */
-@keyframes toastIn{from{opacity:0;transform:translate(-50%,-14px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
-.toast{animation:toastIn .38s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes toastIn{0%{opacity:0;transform:translate(-50%,-40px) scale(.7)}60%{opacity:1;transform:translate(-50%,4px) scale(1.03)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translate(-50%,-24px) scale(.85)}}
+@keyframes tdotIn{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.2) rotate(0)}100%{transform:scale(1)}}
+@keyframes tickIn{from{stroke-dashoffset:14}to{stroke-dashoffset:0}}
+@keyframes popIn{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.08)}100%{transform:scale(1)}}
+.toast{animation:toastIn .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.toast.out{animation:toastOut .24s ease-in forwards}
+.toast .tdot{animation:tdotIn .45s .12s cubic-bezier(.3,1.5,.5,1) backwards}
+.toast .tick{stroke-dasharray:14;animation:tickIn .3s .38s ease-out backwards}
+.pop{animation:popIn .45s cubic-bezier(.3,1.4,.5,1) backwards;transform-origin:right center}
 /* arrows nudge on hover, icons tilt */
 @media (hover:hover){.press:hover svg{transform:translateX(-2px)}.press svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
@@ -1075,6 +1083,7 @@ input[type=checkbox]:checked{transform:scale(1.12)}
     </dl>
     <sc-if value="{{ myO.asking }}" hint-placeholder-val="{{ false }}">
       <div class="fu" style="display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: {{ t.soft }}">
+        <p class="pop" style="margin: 0; font-size: 22px; font-weight: 700; color: #3FB57A">مبروك! 🎉</p>
         <label for="soldAt" style="font-size: 14px; font-weight: 500">اتباعت بكام؟</label>
         <input id="soldAt" inputmode="numeric" autocomplete="off" value="{{ myO.soldVal }}" onChange="{{ myO.onSold }}" style="height: 50px; border-radius: 12px; border: 1px solid {{ t.line2 }}; background: {{ t.bg }}; color: {{ t.ink }}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 18px; direction: ltr; text-align: right">
         <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px">
@@ -1641,7 +1650,10 @@ input[type=checkbox]:checked{transform:scale(1.12)}
 </sc-if>
 
 <sc-if value="{{ hasFlash }}" hint-placeholder-val="{{ false }}">
-  <div class="toast" role="status" aria-live="polite" style="position: absolute; left: 50%; top: 72px; transform: translateX(-50%); z-index: 14; padding: 12px 18px; border-radius: 12px; background: {{ t.ink }}; color: {{ t.bg }}; font-size: 14px; line-height: 1.6; text-align: center; width: max-content; max-width: calc(100% - 40px); box-sizing: border-box; box-shadow: 0 8px 24px rgba(0,0,0,0.25)">{{ flash }}</div>
+  <div class="toast {{ flashCls }}" role="status" aria-live="polite" style="position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 14; display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 10px; border-radius: 999px; background: {{ t.soft }}; color: {{ t.ink }}; border: 1px solid {{ t.line2 }}; font-size: 14px; font-weight: 500; line-height: 1.6; width: max-content; max-width: calc(100% - 40px); box-sizing: border-box; box-shadow: 0 12px 32px rgba(0,0,0,0.4)">
+    <span class="tdot" aria-hidden="true" style="flex: none; width: 24px; height: 24px; border-radius: 50%; background: {{ flashC }}; display: grid; place-items: center"><svg width="12" height="12" viewBox="0 0 12 12"><path class="tick" d="M2.5 6.2l2.3 2.3 4.7-4.9" stroke="#000000" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg></span>
+    <span>{{ flash }}</span>
+  </div>
 </sc-if>
 
 <sc-if value="{{ menu }}" hint-placeholder-val="{{ false }}">
@@ -2297,11 +2309,18 @@ class Component extends DCLogic {
       self.setState(patch);
     }, fail);
   }
-  flashMsg(m) {
-    var self = this;
+  // a pill drops in from the top with a coloured tick, then slides back up (c: the tick colour, e.g. the new status)
+  flashMsg(m, c) {
+    var self = this, show = function () {
+      self.setState({ flash: m, flashC: c || null, flashOut: false });
+      self._flashT = setTimeout(function () {
+        self.setState({ flashOut: true });
+        self._flashT = setTimeout(function () { self.setState({ flash: '', flashOut: false }); }, 240);
+      }, 2400);
+    };
     clearTimeout(this._flashT);
-    this.setState({ flash: m });
-    this._flashT = setTimeout(function () { self.setState({ flash: '' }); }, 2800);
+    if (this.state.flash) { this.setState({ flash: '' }); requestAnimationFrame(show); }   // a new message plays its entrance again
+    else show();
   }
   paintHex() { return this.state.dark ? '#000000' : '#F5F6F7'; }
   pick(k) {
@@ -3561,7 +3580,7 @@ class Component extends DCLogic {
       googleOn: A.googleOn !== false,
       closeLogin: function () { if (A.pending) A.pending(null); if (self._waCtl) self._waCtl.stop = true; self.setState({ login: null, wa: null, lg: {} }); },
       editEmail: function () { self.setState({ loginSent: false, lg: { mode: 'in' } }); },
-      hasFlash: !!S.flash, flash: S.flash,
+      hasFlash: !!S.flash, flash: S.flash, flashCls: S.flashOut ? 'out' : '', flashC: S.flashC || t.ac,
       isDealer: isDealer, isUser: !isDealer, showBuyRow: isDealer && !S.hideBuy,
       goHomeTop: function () { self.setState({ sheet: null, zp: null, menu: false, myOpen: null }); self.go('home', 'b'); },
       isGarage: S.screen === 'garage', isMySave: S.screen === 'mysave', openGarage: openGarage,
@@ -3751,7 +3770,9 @@ class Component extends DCLogic {
         doSold: function () {
           var v = parseInt(digits(self.state.myOpen.askSold), 10) || null, prev = self.state.myOpen.status;
           self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: 'sold', askSold: null, soldPrice: v }) });
-          A.carEdit(mo2.id, v ? { status: 'sold', sold_price: v } : { status: 'sold' }).then(function () { self.flashMsg('اتسجلت إنها اتباعت' + (v ? ' بـ ' + fmt(v) : '')); }, function () {
+          if (Component.confetti) Component.confetti();
+          self.flashMsg('مبروك! اتباعت' + (v ? ' بـ ' + fmt(v) + ' ج' : ''), '#3FB57A');
+          A.carEdit(mo2.id, v ? { status: 'sold', sold_price: v } : { status: 'sold' }).then(null, function () {
             if (self.state.myOpen && self.state.myOpen.id === mo2.id) self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: prev }) });
             self.flashMsg('ماتغيرتش، جرّب تاني');
           });
@@ -3776,8 +3797,9 @@ class Component extends DCLogic {
               if (on) return;                          // works while the photos are still loading
               if (k === 'sold') return self.setState({ myOpen: Object.assign({}, self.state.myOpen, { askSold: mo2.price ? Math.round(mo2.price).toLocaleString('en-US') : '' }) });
               var prev = self.state.myOpen.status;
-              self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: k }) });
-              A.carEdit(mo2.id, { status: k }).then(function () { self.flashMsg('بقت ' + MY_ST[k][0]); }, function () {
+              self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: k, askSold: null }) });   // another status closes the "sold for how much" box
+              self.flashMsg('بقت ' + MY_ST[k][0], MY_ST[k][1]);
+              A.carEdit(mo2.id, { status: k }).then(null, function () {
                 if (self.state.myOpen && self.state.myOpen.id === mo2.id) self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: prev }) });
                 self.flashMsg('ماتغيرتش، جرّب تاني');
               });

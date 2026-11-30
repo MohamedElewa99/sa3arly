@@ -92,8 +92,16 @@ input[type=checkbox]:checked{transform:scale(1.12)}
 @keyframes breathe{0%,100%{box-shadow:0 0 0 0 rgba(227,35,44,0)}50%{box-shadow:0 0 0 7px rgba(227,35,44,.22)}}
 [data-scr="home"]>footer .press{animation:breathe 3.4s ease-in-out 1.5s infinite}
 /* messages slide up from the bottom */
-@keyframes toastIn{from{opacity:0;transform:translate(-50%,-14px) scale(.94)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
-.toast{animation:toastIn .38s cubic-bezier(.2,1.2,.4,1) backwards}
+@keyframes toastIn{0%{opacity:0;transform:translate(-50%,-40px) scale(.7)}60%{opacity:1;transform:translate(-50%,4px) scale(1.03)}100%{opacity:1;transform:translate(-50%,0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translate(-50%,-24px) scale(.85)}}
+@keyframes tdotIn{0%{transform:scale(0) rotate(-90deg)}70%{transform:scale(1.2) rotate(0)}100%{transform:scale(1)}}
+@keyframes tickIn{from{stroke-dashoffset:14}to{stroke-dashoffset:0}}
+@keyframes popIn{0%{opacity:0;transform:scale(.6)}60%{opacity:1;transform:scale(1.08)}100%{transform:scale(1)}}
+.toast{animation:toastIn .5s cubic-bezier(.2,.9,.3,1.1) backwards}
+.toast.out{animation:toastOut .24s ease-in forwards}
+.toast .tdot{animation:tdotIn .45s .12s cubic-bezier(.3,1.5,.5,1) backwards}
+.toast .tick{stroke-dasharray:14;animation:tickIn .3s .38s ease-out backwards}
+.pop{animation:popIn .45s cubic-bezier(.3,1.4,.5,1) backwards;transform-origin:right center}
 /* arrows nudge on hover, icons tilt */
 @media (hover:hover){.press:hover svg{transform:translateX(-2px)}.press svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
