@@ -188,7 +188,7 @@ export function startTracking() {
   });
 }
 
-export async function adminReport() { return call('GET', '/api/admin'); }
+export async function adminReport() { return call('GET', '/api/track'); }
 
 async function signOut() {
   if (sb) await sb.auth.signOut();
