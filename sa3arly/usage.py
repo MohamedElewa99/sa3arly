@@ -42,8 +42,10 @@ def clean(body: dict) -> dict | None:
 
 def start(cx, v: dict, uid: str | None, email: str | None) -> bool:
     """A new visit. False when this browser already opened 60 visits in the last hour (someone scripting it)."""
-    n = cx.execute("select count(*) from visits where device = %s and started > now() - interval '1 hour'", (v["dev"],)).fetchone()[0]
-    if n >= 60:
+    n, flood = cx.execute("""select count(*) filter (where device = %s and started > now() - interval '1 hour'),
+                                    count(*) filter (where started > now() - interval '1 minute')
+                             from visits where started > now() - interval '1 hour'""", (v["dev"],)).fetchone()
+    if n >= 60 or flood >= 300:          # the device id is the browser's own word, so a cap for everyone too
         return False
     cx.execute("""insert into visits (sid, device, user_id, screens, pwa, mobile) values (%s, %s, %s, %s, %s, %s)
                   on conflict (sid) do nothing""", (v["sid"], v["dev"], uid, v["screens"], v["pwa"], v["mobile"]))

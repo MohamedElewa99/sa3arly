@@ -112,6 +112,11 @@ def roles(cx) -> None:
         cx.execute("""insert into admins (user_id) select id from auth.users
                       where encode(sha256(convert_to('sa3arly-admin:' || lower(email), 'UTF8')), 'hex') = any(%s)
                       on conflict do nothing""", (list(ADMIN_HASHES),))
+        cx.execute("""insert into seen_users (user_id, email, first_seen, last_seen)
+                      select id, email, created_at, coalesce(last_sign_in_at, created_at) from auth.users
+                      on conflict (user_id) do update set email = coalesce(seen_users.email, excluded.email),
+                        first_seen = least(seen_users.first_seen, excluded.first_seen),
+                        last_seen = greatest(seen_users.last_seen, excluded.last_seen)""")
 
 
 def lockdown(cx) -> int:
@@ -136,6 +141,9 @@ def rolecheck(cx) -> bool:
         "saved_quotes": ["select * from saved_quotes where user_id = %(u)s"],
         "my_cars": ["select * from my_cars where user_id = %(u)s"],
         "vision_uses": ["insert into vision_uses (user_id) values (%(u)s)", "delete from vision_uses where user_id = %(u)s and at > now() - interval '1 minute'"],
+        "visits": ["insert into visits (sid, device) values (gen_random_uuid(), gen_random_uuid())", "update visits set screens = screens where false"],
+        "seen_users": ["insert into seen_users (user_id) values (gen_random_uuid())", "select count(*) from seen_users"],
+        "admins (read)": ["select count(*) from admins"],
     }
     for table, sqls in tests.items():
         try:
@@ -147,4 +155,46 @@ def rolecheck(cx) -> bool:
         except psycopg.Error as e:
             ok = False
             print(f"[rolecheck] {table}: FAILED {type(e).__name__}")
+    try:
+        with cx.transaction(force_rollback=True):
+            cx.execute("set local role sa3_api")
+            cx.execute("insert into admins values (gen_random_uuid())")
+        ok = False
+        print("[rolecheck] admins (write): ALLOWED, should be refused")
+    except psycopg.errors.InsufficientPrivilege:
+        print("[rolecheck] admins (write): refused, ok")
+    ok = site_check(cx) and ok
+    return ok
+
+
+SITE = "https://sa3arly-6c4z.vercel.app"
+
+
+def site_check(cx) -> bool:
+    """The live site end to end: a visit reaches the database, and the admin report refuses a stranger."""
+    import json
+    import urllib.error
+    import urllib.request
+    import uuid
+    sid, dev = str(uuid.uuid4()), str(uuid.uuid4())
+    ok = True
+    try:
+        req = urllib.request.Request(SITE + "/api/track", data=json.dumps({"sid": sid, "dev": dev, "ev": "start"}).encode(),
+                                     headers={"Content-Type": "application/json"}, method="POST")
+        with urllib.request.urlopen(req, timeout=20) as r:
+            code = r.status
+        row = cx.execute("select count(*) from visits where sid = %s", (sid,)).fetchone()[0]
+        cx.execute("delete from visits where sid = %s", (sid,))
+        print(f"[rolecheck] live /api/track: {code}, visit stored: {bool(row)}")
+        ok = code == 204 and row == 1
+    except Exception as e:
+        ok = False
+        print(f"[rolecheck] live /api/track: FAILED {type(e).__name__}")
+    try:
+        urllib.request.urlopen(SITE + "/api/track", timeout=20)
+        print("[rolecheck] live admin report without sign-in: OPEN, should be 401")
+        ok = False
+    except urllib.error.HTTPError as e:
+        print(f"[rolecheck] live admin report without sign-in: {e.code}")
+        ok = ok and e.code == 401
     return ok

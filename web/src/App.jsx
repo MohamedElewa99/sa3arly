@@ -1786,10 +1786,10 @@ class Component extends React.Component {
       deskRow: !desk ? 'display: contents' : (idx >= 0 || S.screen === 'compare' || S.screen === 'garage')
         ? 'width: 100%; padding: 0 0 40px; box-sizing: border-box; display: flex; flex-direction: column; gap: 48px'
         : 'width: 100%; max-width: 1200px; margin: 0 auto; padding: 32px 40px 0; box-sizing: border-box; display: flex; flex-direction: column; gap: 56px',
-      deskLinks: [['الرئيسية', 'home'], ['سعّر عربية', 'car'], ['قارن عربيات', 'compare'], ['أسعار الزيرو', 'zero']].concat(isDealer ? [['عربياتي', 'garage']] : []).map(function (l) {
+      deskLinks: [['الرئيسية', 'home'], ['سعّر عربية', 'car'], ['قارن عربيات', 'compare'], ['أسعار الزيرو', 'zero']].concat(isDealer ? [['عربياتي', 'garage']] : []).concat(A.admin ? [['الإدارة', 'admin']] : []).map(function (l) {
         var on = l[1] === 'zero' ? !!S.zp : (l[1] === 'car' ? idx >= 0 && !S.mine : l[1] === 'garage' ? S.screen === 'garage' || !!S.mine : S.screen === l[1]) && S.deskPage !== 'zero';
         return { label: l[0], cur: on ? 'page' : 'false', bg: on ? t.soft : 'transparent', fg: on ? t.ink : t.mute,
-          go: function () { if (l[1] === 'garage') return openGarage(); if (l[1] === 'zero') { if (self.state.screen !== 'home') self.go('home', 'f'); openZp(); } else { self.setState({ sheet: null, zp: null }); if (self.state.mine) self.go('home', 'f'); self.go(l[1], 'f'); } } };
+          go: function () { if (l[1] === 'admin') return self.openAdmin(); if (l[1] === 'garage') return openGarage(); if (l[1] === 'zero') { if (self.state.screen !== 'home') self.go('home', 'f'); openZp(); } else { self.setState({ sheet: null, zp: null }); if (self.state.mine) self.go('home', 'f'); self.go(l[1], 'f'); } } };
       }),
       deskAccount: me ? (P.showroom || displayName || 'حسابك') : 'ادخل',
       deskKey: S.deskPage === 'zero' ? 'zero' : idx >= 0 ? 'flow' : S.screen, deskHome: S.screen === 'home' && S.deskPage !== 'zero', deskFlow: idx >= 0, deskZeroPage: S.deskPage === 'zero',
@@ -1848,7 +1848,7 @@ class Component extends React.Component {
       closeProfile: function () { self.setState({ profile: false, pf: null }); },
       tourOn: S.tour != null,
       tr: S.tour == null ? {} : (function () {
-        var steps = [["سعّر أي عربية في دقيقة", "اختار الماركة والموديل والسنة واكتب العداد، وخد سعرها من آلاف الإعلانات اللي بتتحدث كل يوم.", "tag"], ["صوّرها وسيب الباقي علينا", "ارفع صور العربية بأي عدد: بنعرف الموديل، نقرا العداد، ونطلّعلك تقرير بحالتها والعيوب اللي باينة.", "cam"], ["عربياتي", "احفظ عربيات معرضك بسعرها وحالتها وصورها، واكتب لأي واحدة إعلان جاهز للنشر بدوسة.", "list"], ["السوق قدامك", "أسعار الزيرو، والعربيات اللي سعرها طلع أو نزل، في مكان واحد.", "chart"]], i = Math.min(S.tour, steps.length - 1), st = steps[i], last = i === steps.length - 1;
+        var steps = [["سعّر أي عربية في دقيقة", "اختار الماركة والموديل والسنة واكتب العداد، وخد سعرها من آلاف الإعلانات اللي بتتحدث كل يوم.", "tag"], ["صوّرها وسيب الباقي علينا", "ارفع صور العربية بأي عدد: بنعرف الموديل، نقرا العداد، ونطلّعلك تقرير بحالتها والعيوب اللي باينة.", "cam"], ["عربياتي", "احفظ عربيات معرضك بسعرها وحالتها وصورها، واكتب لأي واحدة إعلان جاهز للنشر بدوسة.", "list"], ["السوق قدامك", "أسعار الزيرو، والعربيات اللي سعرها طلع أو نزل، في مكان واحد.", "chart"]].filter(function (x) { return isDealer || x[2] !== 'list'; }), i = Math.min(S.tour, steps.length - 1), st = steps[i], last = i === steps.length - 1;
         return { title: st[0], text: st[1], k: 'tr' + i, tag: st[2] === 'tag', cam: st[2] === 'cam', list: st[2] === 'list', chart: st[2] === 'chart',
           count: (i + 1) + ' من ' + steps.length, next: last ? 'يلا نبدأ' : 'التالي', back: i > 0,
           dots: steps.map(function (x, j) { return { w: j === i ? 22 : 7, bg: j === i ? t.ac : t.line2 }; }),
@@ -3287,7 +3287,7 @@ class Component extends React.Component {
 </div>
 </>)}
 {(v.tourOn) && (<>
-<div style={css("position: absolute; inset: 0; z-index: 14; display: flex; align-items: flex-end; justify-content: center")}>
+<div className="tour-wrap" style={css("position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center")}>
 <div className="fade" aria-hidden="true" style={css("position: absolute; inset: 0; background: rgba(0,0,0,0.62)")}></div>
 <section className="rise" role="dialog" aria-modal="true" aria-labelledby="tr-t" style={css(`position: relative; width: 100%; max-width: 440px; background: ${v.t.bg}; border-radius: 22px 22px 0 0; padding: 26px 24px max(22px, env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; gap: 18px`)}>
 <div key={v.tr.k} className="fu" style={css("display: flex; flex-direction: column; gap: 14px; min-height: 196px")}>
