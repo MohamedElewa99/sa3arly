@@ -2787,7 +2787,7 @@ class Component extends React.Component {
 <div style={css(`display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-radius: 14px; background: ${v.t.soft}`)}><input id="myCost" name="cost" inputMode="numeric" autoComplete="off" value={v.myCost} onChange={v.onMyCost} style={css(`flex: 1; min-width: 0; height: 52px; border: none; background: transparent; color: ${v.t.ink}; caret-color: ${v.t.ac}; font-family: 'Alexandria', sans-serif; font-size: 18px; direction: ltr; text-align: right`)} /><span style={css(`flex: none; font-size: 14px; color: ${v.t.mute}`)}>جنيه</span></div>
 <label htmlFor="myExp" style={css(`font-size: 13px; color: ${v.t.mute}`)}>صرفت عليها كام (صيانة، نقل ملكية، غيره)</label>
 <div style={css(`display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 16px; border-radius: 14px; background: ${v.t.soft}`)}><input id="myExp" name="expenses" inputMode="numeric" autoComplete="off" value={v.myExp} onChange={v.onMyExp} style={css(`flex: 1; min-width: 0; height: 52px; border: none; background: transparent; color: ${v.t.ink}; caret-color: ${v.t.ac}; font-family: 'Alexandria', sans-serif; font-size: 18px; direction: ltr; text-align: right`)} /><span style={css(`flex: none; font-size: 14px; color: ${v.t.mute}`)}>جنيه</span></div>
-{(v.myGain.has) && (<><p className="num" style={css(`margin: 4px 0 0; font-size: 14px; font-weight: 600; color: ${v.myGain.fg}`)}>{v.myGain.txt}</p></>)}
+{(v.myGain.has) && (<><p className="num fu" style={css(`margin: 4px 0 0; font-size: 14px; font-weight: 600; color: ${v.myGain.fg}`)}>{v.myGain.txt}</p></>)}
 </div>
 </>)}
 <div role="radiogroup" aria-label="حالة العربية" style={css("display: flex; flex-direction: column; gap: 8px")}>
@@ -2853,13 +2853,13 @@ class Component extends React.Component {
 </section>
 </>)}
 {(v.tradeOn) && (<>
-<section aria-labelledby="trade-h" className="fu" style={css(`margin-top: 30px; padding: 18px; border-radius: 18px; border: 1.5px solid ${v.t.ac}; display: flex; flex-direction: column; gap: 14px`)}>
+<section aria-labelledby="trade-h" className="fu glow" style={css(`margin-top: 30px; padding: 18px; border-radius: 18px; border: 1.5px solid ${v.t.ac}; display: flex; flex-direction: column; gap: 14px`)}>
 <div style={css("display: flex; flex-direction: column; gap: 4px")}>
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>البدل مع {v.td.mine}</span>
-<h2 id="trade-h" className="num" style={css(`margin: 0; font-size: 24px; font-weight: 600; line-height: 1.4; color: ${v.td.headFg}`)}>{v.td.head}</h2>
+<h2 id="trade-h" className="num" data-up="1" style={css(`margin: 0; font-size: 24px; font-weight: 600; line-height: 1.4; color: ${v.td.headFg}`)}>{v.td.head}</h2>
 <span style={css(`font-size: 12px; color: ${v.t.mute}; line-height: 1.6`)}>عربيتك بسعرك، وعربيته بأقصى سعر تاخدها بيه. حرّك "عايز تكسب فيها" تحت يتغير الحساب.</span>
 </div>
-<dl style={css("margin: 0; display: flex; flex-direction: column")}>
+<dl className="stag" style={css("margin: 0; display: flex; flex-direction: column")}>
 {(v.td.rows || []).map((tdr, i18) => (<React.Fragment key={i18}>
 <div style={css(`display: flex; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid ${v.t.line}`)}>
 <dt style={css(`flex: none; font-size: 13px; color: ${v.t.mute}`)}>{tdr.k}</dt>
@@ -3314,12 +3314,12 @@ class Component extends React.Component {
 </div>
 </>)}
 {(v.myO.money.has) && (<>
-<section aria-label="حسابك في العربية دي" style={css(`padding: 14px; border-radius: 16px; border: 1px solid ${v.t.line2}; display: flex; flex-direction: column; gap: 8px`)}>
+<section aria-label="حسابك في العربية دي" className="fu stag" style={css(`padding: 14px; border-radius: 16px; border: 1px solid ${v.t.line2}; display: flex; flex-direction: column; gap: 8px`)}>
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>ليك انت بس</span>
 {(v.myO.money.rows || []).map((mr, i37) => (<React.Fragment key={i37}>
 <div style={css("display: flex; justify-content: space-between; align-items: baseline; gap: 14px")}>
 <span style={css(`flex: none; font-size: 13px; color: ${v.t.mute}`)}>{mr.k}</span>
-<span className="num" style={css(`font-size: 14px; text-align: left; line-height: 1.6; color: ${mr.fg}`)}>{mr.v}</span>
+<span className="num" data-up="1" style={css(`font-size: 14px; text-align: left; line-height: 1.6; color: ${mr.fg}`)}>{mr.v}</span>
 </div>
 </React.Fragment>))}
 </section>
@@ -3644,7 +3644,7 @@ class Component extends React.Component {
 <div className="fade" aria-hidden="true" style={css("position: absolute; inset: 0; background: rgba(0,0,0,0.62)")}></div>
 <section className="rise" role="dialog" aria-modal="true" aria-labelledby="tr-t" style={css(`position: relative; width: 100%; max-width: 440px; background: ${v.t.bg}; border-radius: 22px 22px 0 0; padding: 26px 24px max(22px, env(safe-area-inset-bottom)); box-sizing: border-box; display: flex; flex-direction: column; gap: 18px`)}>
 <div key={v.tr.k} className="fu" style={css("display: flex; flex-direction: column; gap: 14px; min-height: 196px")}>
-{(v.tr.tag) && (<><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M6 28V10a4 4 0 0 1 4-4h18l22 22-22 22L6 28z" stroke={v.t.ink} strokeWidth="2.2" fill="none" strokeLinejoin="round"></path><circle cx="17" cy="17" r="4" fill={v.t.ac}></circle></svg></>)}{(v.tr.cam) && (<><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M6 18h10l4-6h16l4 6h10v26H6z" stroke={v.t.ink} strokeWidth="2.2" fill="none" strokeLinejoin="round"></path><circle cx="28" cy="31" r="8" stroke={v.t.ac} strokeWidth="2.4" fill="none"></circle></svg></>)}{(v.tr.list) && (<><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="8" width="40" height="40" rx="6" stroke={v.t.ink} strokeWidth="2.2" fill="none"></rect><path d="M16 20h24M16 28h24M16 36h14" stroke={v.t.ink} strokeWidth="2.2" strokeLinecap="round"></path><circle cx="40" cy="36" r="3.5" fill={v.t.ac}></circle></svg></>)}{(v.tr.chart) && (<><svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M8 46h40" stroke={v.t.ink} strokeWidth="2.2" strokeLinecap="round"></path><path d="M10 38l10-10 8 6 16-18" stroke={v.t.ac} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round"></path><circle cx="44" cy="16" r="3" fill={v.t.ac}></circle></svg></>)}
+{(v.tr.tag) && (<><svg className="drawin" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M6 28V10a4 4 0 0 1 4-4h18l22 22-22 22L6 28z" stroke={v.t.ink} strokeWidth="2.2" fill="none" strokeLinejoin="round"></path><circle cx="17" cy="17" r="4" fill={v.t.ac}></circle></svg></>)}{(v.tr.cam) && (<><svg className="drawin" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M6 18h10l4-6h16l4 6h10v26H6z" stroke={v.t.ink} strokeWidth="2.2" fill="none" strokeLinejoin="round"></path><circle cx="28" cy="31" r="8" stroke={v.t.ac} strokeWidth="2.4" fill="none"></circle></svg></>)}{(v.tr.list) && (<><svg className="drawin" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="8" width="40" height="40" rx="6" stroke={v.t.ink} strokeWidth="2.2" fill="none"></rect><path d="M16 20h24M16 28h24M16 36h14" stroke={v.t.ink} strokeWidth="2.2" strokeLinecap="round"></path><circle cx="40" cy="36" r="3.5" fill={v.t.ac}></circle></svg></>)}{(v.tr.chart) && (<><svg className="drawin" width="56" height="56" viewBox="0 0 56 56" aria-hidden="true"><path d="M8 46h40" stroke={v.t.ink} strokeWidth="2.2" strokeLinecap="round"></path><path d="M10 38l10-10 8 6 16-18" stroke={v.t.ac} strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round"></path><circle cx="44" cy="16" r="3" fill={v.t.ac}></circle></svg></>)}
 <span className="num" style={css(`font-size: 12px; color: ${v.t.mute}`)}>{v.tr.count}</span>
 <h2 id="tr-t" style={css("margin: 0; font-size: 24px; font-weight: 600; line-height: 1.35")}>{v.tr.title}</h2>
 <p style={css(`margin: 0; font-size: 15px; line-height: 1.85; color: ${v.t.mute}`)}>{v.tr.text}</p>
@@ -3674,11 +3674,11 @@ class Component extends React.Component {
 {(v.lg2.busy) && (<><p role="status" style={css(`margin: 0; color: ${v.t.mute}; font-size: 14px`)}>بنحسب…</p></>)}
 {(v.lg2.hasErr) && (<><p role="alert" style={css(`margin: 0; color: ${v.t.warn}; font-size: 14px`)}>{v.lg2.err}</p></>)}
 {(v.lg2.ready) && (<>
-<div style={css("display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px")}>
+<div className="stag" style={css("display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px")}>
 {(v.lg2.tiles || []).map((lt, i42) => (<React.Fragment key={i42}>
 <div style={css(`padding: 14px; border-radius: 14px; background: ${v.t.soft}; display: flex; flex-direction: column; gap: 6px`)}>
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>{lt.k}</span>
-<span className="num" style={css(`font-size: 22px; font-weight: 500; color: ${lt.fg}; direction: ltr; text-align: right`)}>{lt.v}</span>
+<span className="num" data-up="1" style={css(`font-size: 22px; font-weight: 500; color: ${lt.fg}; direction: ltr; text-align: right`)}>{lt.v}</span>
 </div>
 </React.Fragment>))}
 </div>
@@ -3749,11 +3749,11 @@ class Component extends React.Component {
 {(v.ad.busy) && (<><p role="status" style={css(`margin: 0; color: ${v.t.mute}; font-size: 14px`)}>بنجيب الأرقام…</p></>)}
 {(v.ad.hasErr) && (<><p role="alert" style={css(`margin: 0; color: ${v.t.warn}; font-size: 14px`)}>{v.ad.err}</p></>)}
 {(v.ad.ready) && (<>
-<div style={css("display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px")}>
+<div className="stag" style={css("display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px")}>
 {(v.ad.stats || []).map((sx, i46) => (<React.Fragment key={i46}>
 <div style={css(`padding: 14px; border-radius: 14px; background: ${v.t.soft}; display: flex; flex-direction: column; gap: 6px`)}>
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>{sx.label}</span>
-<span className="num" style={css("font-size: 24px; font-weight: 500")}>{sx.val}</span>
+<span className="num" data-up="1" style={css("font-size: 24px; font-weight: 500")}>{sx.val}</span>
 </div>
 </React.Fragment>))}
 </div>
@@ -3763,7 +3763,7 @@ class Component extends React.Component {
 {(v.ad.days || []).map((dy, i47) => (<React.Fragment key={i47}>
 <div title={dy.tip} style={css("flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px")}>
 <span className="num" style={css(`font-size: 10px; color: ${v.t.mute}`)}>{dy.n}</span>
-<span style={css(`width: 100%; height: ${dy.h}%; border-radius: 3px 3px 0 0; background: ${dy.bg}`)}></span>
+<span className="barY" style={css(`width: 100%; height: ${dy.h}%; border-radius: 3px 3px 0 0; background: ${dy.bg}`)}></span>
 <span className="num" style={css(`font-size: 10px; color: ${v.t.mute}`)}>{dy.lab}</span>
 </div>
 </React.Fragment>))}
