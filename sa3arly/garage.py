@@ -205,8 +205,11 @@ def listing(cx, uid: str, owner: bool = True) -> list[dict]:
     return [_row(r, owner=owner) for r in rows]
 
 
-def get(cx, uid: str, cid: int, owner: bool = True) -> dict | None:
+def get(cx, uid: str, cid: int, owner: bool = True, photos: bool = True) -> dict | None:
     ensure(cx)
+    if not photos:                                # a status change answers with the light row: no photos sent back
+        r = cx.execute(f"select {_COLS} from {_FROM} where c.user_id = %s and c.id = %s and c.deleted_at is null", (uid, cid)).fetchone()
+        return _row(r, owner=owner) if r else None
     r = cx.execute(f"select {_COLS}, c.photos from {_FROM} where c.user_id = %s and c.id = %s and c.deleted_at is null", (uid, cid)).fetchone()
     return _row(r[:-1], r[-1] or [], owner=owner) if r else None
 
@@ -251,7 +254,7 @@ def update(cx, uid: str, cid: int, f: dict, by: str | None = None, owner: bool =
                        vals + [uid, cid]).rowcount
         if not n:
             return None
-    return get(cx, uid, cid, owner)
+    return get(cx, uid, cid, owner, photos="photos" in f)
 
 
 def remove(cx, uid: str, cid: int) -> bool:

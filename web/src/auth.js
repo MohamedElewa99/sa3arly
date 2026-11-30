@@ -201,7 +201,7 @@ async function signOut() {
 }
 
 // ---------- عربياتي ----------
-const rowOf = (item) => { const r = Object.assign({}, item); delete r.photos; r.nPhotos = (item.photos || []).length; return r; };
+const rowOf = (item) => { const r = Object.assign({}, item); delete r.photos; if (item.photos) r.nPhotos = item.photos.length; return r; };
 const putRow = (item) => {
   const r = rowOf(item);
   auth.garage = [r].concat(auth.garage.filter((x) => x.id !== r.id));

@@ -356,7 +356,8 @@ class Component extends React.Component {
     var self = this, A = Component.auth;
     this.setState({ myOpen: Object.assign({ loading: true }, row), myDel: false, ad: null });
     if (A && A.carGet) A.carGet(row.id).then(function (it) {
-      if (self.state.myOpen && self.state.myOpen.id === row.id) self.setState({ myOpen: it });
+      var cur = self.state.myOpen;              // a status picked while the photos were loading stays picked
+      if (cur && cur.id === row.id) self.setState({ myOpen: Object.assign({}, it, { status: cur.status, soldPrice: cur.status === 'sold' ? cur.soldPrice : it.soldPrice, askSold: cur.askSold }) });
     }, function () { if (self.state.myOpen && self.state.myOpen.id === row.id) self.setState({ myOpen: Object.assign({}, row, { loading: false, photos: [] }) }); });
   }
   setCar(c, km, screen) {
@@ -1929,7 +1930,7 @@ class Component extends React.Component {
           var on = mo2.status === k, c = MY_ST[k][1];
           return { label: MY_ST[k][0], sel: on ? 'true' : 'false', bd: on ? c : t.line2, bg: on ? c : 'transparent', fg: on ? '#000000' : t.ink,
             pick: function () {
-              if (on || mo2.loading) return;
+              if (on) return;                          // works while the photos are still loading
               if (k === 'sold') return self.setState({ myOpen: Object.assign({}, self.state.myOpen, { askSold: mo2.price ? Math.round(mo2.price).toLocaleString('en-US') : '' }) });
               var prev = self.state.myOpen.status;
               self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: k }) });

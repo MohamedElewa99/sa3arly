@@ -38,7 +38,9 @@ def test_add_list_edit_remove(db):  # noqa: F811
     assert garage.listing(cx, b) == [] and garage.get(cx, b, item["id"]) is None      # private
     assert garage.update(cx, b, item["id"], {"status": "sold"}) is None
     up = garage.update(cx, a, item["id"], garage.clean({"status": "reserved", "price": 990000}, partial=True)[0])
-    assert up["status"] == "reserved" and up["price"] == 990000 and up["photos"] == [PIC, PIC]
+    assert up["status"] == "reserved" and up["price"] == 990000 and "photos" not in up and up["nPhotos"] == 2   # light answer
+    up = garage.update(cx, a, item["id"], garage.clean({"photos": [PIC]}, partial=True)[0])
+    assert up["photos"] == [PIC] and garage.get(cx, a, item["id"])["photos"] == [PIC]
     assert not garage.remove(cx, b, item["id"])
     assert garage.remove(cx, a, item["id"]) and garage.listing(cx, a) == []
 
