@@ -3403,7 +3403,7 @@ class Component extends React.Component {
         <input name="name" autoComplete="name" value={v.pfName} onChange={v.onPfName} placeholder="اسمك" maxLength="60" style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px`)} />
 </label>
 <label style={css(`display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: ${v.t.mute}`)}>اسم المعرض
-        <input name="showroom" autoComplete="organization" value={v.pfShowroom} onChange={v.onPfShowroom} placeholder="بيظهر على الإيصال، مثلاً: معرض النور" maxLength="60" style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px`)} />
+        <input name="showroom" autoComplete="organization" value={v.pfShowroom} onChange={v.onPfShowroom} maxLength="60" style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px`)} />
 </label>
 <label style={css(`display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: ${v.t.mute}`)}>موبايل / واتساب
         <input name="phone" type="tel" inputMode="tel" autoComplete="tel" dir="ltr" value={v.pfPhone} onChange={v.onPfPhone} placeholder="01012345678" style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.pfPhoneBd}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 16px; text-align: left`)} />
