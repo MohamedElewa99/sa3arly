@@ -180,6 +180,7 @@ def probe(out="probe_out", headless=True):
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="sa3arly")
     sub = ap.add_subparsers(dest="cmd", required=True)
+    sub.add_parser("rolecheck", help="can the site role read and write the users' tables? rolls everything back")
     sub.add_parser("lockdown", help="row level security on every table, nothing granted to the public API roles")
     p = sub.add_parser("probe")
     p.add_argument("--show", action="store_true", help="open a visible browser window")
@@ -217,6 +218,13 @@ def main(argv=None):
     dl.add_argument("--max-pages", type=int, default=60)
     a = ap.parse_args(argv)
 
+    if a.cmd == "rolecheck":
+        import os
+        import psycopg
+        from .secure import rolecheck
+        with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as cx:
+            ok = rolecheck(cx)
+        return 0 if ok else 1
     if a.cmd == "lockdown":
         import os
         import psycopg

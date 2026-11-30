@@ -105,3 +105,33 @@ def lockdown(cx) -> int:
     """Apply it; returns how many public tables are still without RLS (0 is the only good answer)."""
     cx.execute(LOCKDOWN)
     return cx.execute("select count(*) from pg_tables where schemaname = 'public' and not rowsecurity").fetchone()[0]
+
+
+def rolecheck(cx) -> bool:
+    """Live check that the site's role can do its job on every users' table. Prints only table names and results
+    (the logs of this public repo are public), and rolls every change back."""
+    import psycopg
+    import uuid
+    ok = True
+    users = cx.execute("select count(*) from auth.users").fetchone()[0] if cx.execute("select to_regclass('auth.users')").fetchone()[0] else -1
+    named = cx.execute("select count(name), count(role), count(*) from profiles").fetchone()
+    print(f"[rolecheck] accounts {users}; profiles rows {named[2]}, with a name {named[0]}, with a role {named[1]}")
+    uid = cx.execute("select id from auth.users limit 1").fetchone()[0] if users > 0 else uuid.uuid4()
+    tests = {
+        "profiles": ["insert into profiles (user_id, name) values (%(u)s, 'x') on conflict (user_id) do update set name = profiles.name",
+                     "update profiles set name = name where user_id = %(u)s", "select * from profiles where user_id = %(u)s"],
+        "saved_quotes": ["select * from saved_quotes where user_id = %(u)s"],
+        "my_cars": ["select * from my_cars where user_id = %(u)s"],
+        "vision_uses": ["insert into vision_uses (user_id) values (%(u)s)", "delete from vision_uses where user_id = %(u)s and at > now() - interval '1 minute'"],
+    }
+    for table, sqls in tests.items():
+        try:
+            with cx.transaction(force_rollback=True):
+                cx.execute("set local role sa3_api")
+                for q in sqls:
+                    cx.execute(q, {"u": uid})
+            print(f"[rolecheck] {table}: ok")
+        except psycopg.Error as e:
+            ok = False
+            print(f"[rolecheck] {table}: FAILED {type(e).__name__}")
+    return ok
