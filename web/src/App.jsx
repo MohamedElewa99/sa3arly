@@ -357,7 +357,7 @@ class Component extends React.Component {
     this.setState({ myOpen: Object.assign({ loading: true }, row), myDel: false, ad: null });
     if (A && A.carGet) A.carGet(row.id).then(function (it) {
       var cur = self.state.myOpen;              // a status picked while the photos were loading stays picked
-      if (cur && cur.id === row.id) self.setState({ myOpen: Object.assign({}, it, { status: cur.status, soldPrice: cur.status === 'sold' ? cur.soldPrice : it.soldPrice, askSold: cur.askSold }) });
+      if (cur && cur.id === row.id) self.setState({ myOpen: Object.assign({}, it, { status: cur.status, soldPrice: cur.status === 'sold' ? cur.soldPrice : it.soldPrice }) });
     }, function () { if (self.state.myOpen && self.state.myOpen.id === row.id) self.setState({ myOpen: Object.assign({}, row, { loading: false, photos: [] }) }); });
   }
   setCar(c, km, screen) {
@@ -1509,7 +1509,7 @@ class Component extends React.Component {
       self._pushAsked = true;
       A.pushState().then(function (d) { self.setState({ pushSt: { on: !!d.on, owner: !!d.owner } }); }, function () { self._pushAsked = false; });
     }
-    var MY_ST = { available: ['متاحة', '#3FB57A'], reserved: ['محجوزة', '#E6A23C'], sold: ['اتباعت', t.mute] };
+    var MY_ST = { available: ['متاحة', '#3FB57A'], reserved: ['محجوزة', '#E6A23C'], sold: ['اتباعت', '#E5484D'] };
     var myAll = A.garage || [];
     var myCount = { all: myAll.length, available: 0, reserved: 0, sold: 0 };
     myAll.forEach(function (x) { myCount[x.status] = (myCount[x.status] || 0) + 1; });
@@ -1725,6 +1725,23 @@ class Component extends React.Component {
       googleOn: A.googleOn !== false,
       closeLogin: function () { if (A.pending) A.pending(null); if (self._waCtl) self._waCtl.stop = true; self.setState({ login: null, wa: null, lg: {} }); },
       editEmail: function () { self.setState({ loginSent: false, lg: { mode: 'in' } }); },
+      sp: (function () {
+        var P = S.soldPop;
+        if (!P) return { on: false };
+        var DUAA = ['ربنا يرزقك ويبارك لك في رزقك', 'ربنا ييسّر لك الحال ويوسّع عليك', 'ربنا يفتحها عليك من وسع', 'ربنا يكتّر من بيعك ويبارك في مكسبك', 'بيعة مباركة، وعقبال العربية الجاية', 'ربنا يجعلها فاتحة خير عليك', 'ربنا يعوّضك بأحسن منها ويزيدك'];
+        var done = function (v) {
+          self.setState({ soldPop: null });
+          if (v && self.state.myOpen && self.state.myOpen.id === P.id) self.setState({ myOpen: Object.assign({}, self.state.myOpen, { soldPrice: v }) });
+          if (!v) return self.flashMsg('اتسجلت إنها اتباعت', '#E5484D');
+          self.flashMsg('اتسجلت بـ ' + fmt(v) + ' ج', '#E5484D');
+          A.carEdit(P.id, { status: 'sold', sold_price: v }).then(null, function () { self.flashMsg('السعر ماتسجلش، جرّب من "عدّل"'); });
+        };
+        var save = function () { done(parseInt(digits(self.state.soldPop.val), 10) || null); };
+        return { on: true, car: P.car, val: P.val, duaa: DUAA[Math.floor(Date.now() / 864e5) % DUAA.length],
+          onVal: function (e) { var d = digits(e.target.value); self.setState({ soldPop: Object.assign({}, self.state.soldPop, { val: d ? parseInt(d, 10).toLocaleString('en-US') : '' }) }); },
+          save: save, later: function () { done(null); },
+          key: function (e) { if (e.key === 'Escape') done(null); else if (e.key === 'Enter') save(); } };
+      })(),
       hasFlash: !!S.flash, flash: S.flash, flashCls: S.flashOut ? 'out' : '', flashC: S.flashC || t.ac,
       isDealer: isDealer, isUser: !isDealer, showBuyRow: isDealer && !S.hideBuy,
       goHomeTop: function () { self.setState({ sheet: null, zp: null, menu: false, myOpen: null }); self.go('home', 'b'); },
@@ -1896,7 +1913,7 @@ class Component extends React.Component {
       onMyNotes: function (e) { self.setState({ my: Object.assign({}, self.state.my, { notes: e.target.value.slice(0, 2000) }) }); },
       myStatuses: ['available', 'reserved', 'sold'].map(function (k) {
         var on = S.my.status === k, c = MY_ST[k][1];
-        return { label: MY_ST[k][0], sel: on ? 'true' : 'false', bd: on ? c : t.line2, bg: on ? c : 'transparent', fg: on ? '#000000' : t.ink,
+        return { label: MY_ST[k][0], sel: on ? 'true' : 'false', bd: on ? c : t.line2, bg: on ? c : 'transparent', fg: on ? (k === 'sold' ? '#FFFFFF' : '#000000') : t.ink,
           pick: function () { self.setState({ my: Object.assign({}, self.state.my, { status: k }) }); } };
       }),
       myPhotoTxt: S.extras.length ? (S.extras.length > 20 ? 'أول 20 صورة هتتحفظ معاها' : nPics(S.extras.length) + ' هتتحفظ معاها') : 'من غير صور. ممكن ترجع للخطوة الأولى وتضيف.',
@@ -1909,19 +1926,6 @@ class Component extends React.Component {
         loading: !!mo2.loading, hasPhotos: !!(mo2.photos && mo2.photos.length),
         photos: (mo2.photos || []).map(function (u, i) { return { src: u, alt: 'صورة ' + (i + 1) }; }),
         rows: myRows, hasNotes: !!mo2.notes, notes: mo2.notes || '',
-        asking: mo2.askSold != null, soldVal: mo2.askSold || '',
-        onSold: function (e) { var d = digits(e.target.value); self.setState({ myOpen: Object.assign({}, self.state.myOpen, { askSold: d ? parseInt(d, 10).toLocaleString('en-US') : '' }) }); },
-        cancelSold: function () { self.setState({ myOpen: Object.assign({}, self.state.myOpen, { askSold: null }) }); },
-        doSold: function () {
-          var v = parseInt(digits(self.state.myOpen.askSold), 10) || null, prev = self.state.myOpen.status;
-          self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: 'sold', askSold: null, soldPrice: v }) });
-          if (Component.confetti) Component.confetti();
-          self.flashMsg('مبروك! اتباعت' + (v ? ' بـ ' + fmt(v) + ' ج' : ''), '#3FB57A');
-          A.carEdit(mo2.id, v ? { status: 'sold', sold_price: v } : { status: 'sold' }).then(null, function () {
-            if (self.state.myOpen && self.state.myOpen.id === mo2.id) self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: prev }) });
-            self.flashMsg('ماتغيرتش، جرّب تاني');
-          });
-        },
         money: (function () {
           if (!isBoss || mo2.loading) return { has: false };
           var cost = mo2.cost || 0, exp = mo2.expenses || 0, mk = mo2.details && mo2.details.market;
@@ -1937,12 +1941,22 @@ class Component extends React.Component {
         })(),
         statuses: ['available', 'reserved', 'sold'].map(function (k) {
           var on = mo2.status === k, c = MY_ST[k][1];
-          return { label: MY_ST[k][0], sel: on ? 'true' : 'false', bd: on ? c : t.line2, bg: on ? c : 'transparent', fg: on ? '#000000' : t.ink,
+          return { label: MY_ST[k][0], sel: on ? 'true' : 'false', bd: on ? c : t.line2, bg: on ? c : 'transparent', fg: on ? (k === 'sold' ? '#FFFFFF' : '#000000') : t.ink,
             pick: function () {
               if (on) return;                          // works while the photos are still loading
-              if (k === 'sold') return self.setState({ myOpen: Object.assign({}, self.state.myOpen, { askSold: mo2.price ? Math.round(mo2.price).toLocaleString('en-US') : '' }) });
+              if (k === 'sold') {                      // sold at once (button lights red), then the congrats popup asks the price
+                var was = self.state.myOpen.status;
+                self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: 'sold', soldPrice: mo2.price || null }),
+                  soldPop: { id: mo2.id, val: mo2.price ? Math.round(mo2.price).toLocaleString('en-US') : '', car: carName(mo2.car) } });
+                if (Component.confetti) Component.confetti();
+                A.carEdit(mo2.id, { status: 'sold' }).then(null, function () {
+                  if (self.state.myOpen && self.state.myOpen.id === mo2.id) self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: was }) });
+                  self.setState({ soldPop: null }); self.flashMsg('ماتغيرتش، جرّب تاني');
+                });
+                return;
+              }
               var prev = self.state.myOpen.status;
-              self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: k, askSold: null }) });   // another status closes the "sold for how much" box
+              self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: k }) });
               self.flashMsg('بقت ' + MY_ST[k][0], MY_ST[k][1]);
               A.carEdit(mo2.id, { status: k }).then(null, function () {
                 if (self.state.myOpen && self.state.myOpen.id === mo2.id) self.setState({ myOpen: Object.assign({}, self.state.myOpen, { status: prev }) });
@@ -3318,17 +3332,6 @@ class Component extends React.Component {
 </div>
 </React.Fragment>))}
 </dl>
-{(v.myO.asking) && (<>
-<div className="fu" style={css(`display: flex; flex-direction: column; gap: 8px; padding: 14px; border-radius: 16px; background: ${v.t.soft}`)}>
-<p className="pop" style={css("margin: 0; font-size: 22px; font-weight: 700; color: #3FB57A")}>مبروك! 🎉</p>
-<label htmlFor="soldAt" style={css("font-size: 14px; font-weight: 500")}>اتباعت بكام؟</label>
-<input id="soldAt" inputMode="numeric" autoComplete="off" value={v.myO.soldVal} onChange={v.myO.onSold} style={css(`height: 50px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: ${v.t.bg}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 18px; direction: ltr; text-align: right`)} />
-<div style={css("display: grid; grid-template-columns: 1.4fr 1fr; gap: 8px")}>
-<button className="press" onClick={v.myO.doSold} style={css(`height: 46px; border-radius: 12px; border: none; background: ${v.t.ac}; color: #FFFFFF; font-size: 15px; font-weight: 600`)}>اتباعت</button>
-<button className="press" onClick={v.myO.cancelSold} style={css(`height: 46px; border-radius: 12px; border: 1px solid ${v.t.line2}; background: none; color: ${v.t.ink}; font-size: 14px`)}>رجوع</button>
-</div>
-</div>
-</>)}
 {(v.myO.money.has) && (<>
 <section aria-label="حسابك في العربية دي" className="fu stag" style={css(`padding: 14px; border-radius: 16px; border: 1px solid ${v.t.line2}; display: flex; flex-direction: column; gap: 8px`)}>
 <span style={css(`font-size: 12px; color: ${v.t.mute}`)}>ليك انت بس</span>
@@ -3880,6 +3883,21 @@ class Component extends React.Component {
 <div className={`toast ${v.flashCls}`} role="status" aria-live="polite" style={css(`position: absolute; left: 50%; top: 64px; transform: translateX(-50%); z-index: 14; display: flex; align-items: center; gap: 10px; padding: 9px 18px 9px 10px; border-radius: 999px; background: ${v.t.soft}; color: ${v.t.ink}; border: 1px solid ${v.t.line2}; font-size: 14px; font-weight: 500; line-height: 1.6; width: max-content; max-width: calc(100% - 40px); box-sizing: border-box; box-shadow: 0 12px 32px rgba(0,0,0,0.4)`)}>
 <span className="tdot" aria-hidden="true" style={css(`flex: none; width: 24px; height: 24px; border-radius: 50%; background: ${v.flashC}; display: grid; place-items: center`)}><svg width="12" height="12" viewBox="0 0 12 12"><path className="tick" d="M2.5 6.2l2.3 2.3 4.7-4.9" stroke="#000000" strokeWidth="1.9" fill="none" strokeLinecap="round" strokeLinejoin="round"></path></svg></span>
 <span>{v.flash}</span>
+</div>
+</>)}
+{(v.sp.on) && (<>
+<div style={css("position: absolute; inset: 0; z-index: 15; display: flex; align-items: center; justify-content: center; padding: 24px; box-sizing: border-box")}>
+<button className="fade" onClick={v.sp.later} aria-label="اقفل" style={css("position: absolute; inset: 0; border: none; background: rgba(0,0,0,0.65); padding: 0")}></button>
+<div className="popc" role="dialog" aria-modal="true" aria-labelledby="sp-t" onKeyDown={v.sp.key} style={css(`position: relative; width: 100%; max-width: 360px; background: ${v.t.bg}; border: 1px solid ${v.t.line2}; border-radius: 24px; padding: 26px 20px 14px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; text-align: center; box-shadow: 0 24px 70px rgba(0,0,0,0.55)`)}>
+<div className="party" aria-hidden="true" style={css("font-size: 46px; line-height: 1")}>🎉</div>
+<h2 id="sp-t" style={css("margin: 4px 0 0; font-size: 26px; font-weight: 700; color: #E5484D")}>ألف مبروك!</h2>
+<p className="fu" style={css("margin: 0; font-size: 15px; line-height: 1.7")}>{v.sp.duaa}</p>
+<p style={css(`margin: 0; font-size: 13px; color: ${v.t.mute}`)}>{v.sp.car}</p>
+<label htmlFor="soldAt" style={css("margin-top: 8px; font-size: 15px; font-weight: 600; text-align: right")}>اتباعت بكام؟</label>
+<input id="soldAt" inputMode="numeric" autoComplete="off" value={v.sp.val} onChange={v.sp.onVal} style={css(`height: 52px; border-radius: 14px; border: 1px solid ${v.t.line2}; background: ${v.t.soft}; color: ${v.t.ink}; padding: 0 14px; font-family: 'Alexandria', sans-serif; font-size: 19px; direction: ltr; text-align: right`)} />
+<button className="press" onClick={v.sp.save} style={css("margin-top: 4px; height: 50px; border-radius: 14px; border: none; background: #E5484D; color: #FFFFFF; font-size: 16px; font-weight: 600")}>سجّل السعر</button>
+<button className="press" onClick={v.sp.later} style={css(`height: 42px; border: none; background: none; color: ${v.t.mute}; font-size: 14px`)}>بعدين</button>
+</div>
 </div>
 </>)}
 {(v.menu) && (<>

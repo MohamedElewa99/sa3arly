@@ -102,6 +102,9 @@ input[type=checkbox]:checked{transform:scale(1.12)}
 .toast .tdot{animation:tdotIn .45s .12s cubic-bezier(.3,1.5,.5,1) backwards}
 .toast .tick{stroke-dasharray:14;animation:tickIn .3s .38s ease-out backwards}
 .pop{animation:popIn .45s cubic-bezier(.3,1.4,.5,1) backwards;transform-origin:right center}
+.popc{animation:popIn .5s cubic-bezier(.3,1.4,.5,1) backwards}
+@keyframes party{0%{transform:scale(0) rotate(-40deg)}55%{transform:scale(1.35) rotate(12deg)}75%{transform:rotate(-8deg)}100%{transform:scale(1) rotate(0)}}
+.party{animation:party .8s .15s cubic-bezier(.3,1.4,.5,1) backwards}
 /* arrows nudge on hover, icons tilt */
 @media (hover:hover){.press:hover svg{transform:translateX(-2px)}.press svg{transition:transform .25s cubic-bezier(.2,.8,.2,1)}}
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
