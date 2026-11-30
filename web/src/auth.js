@@ -19,7 +19,7 @@ const auth = {
   garage: [],         // عربياتي: the user's own cars (list rows: cover photo only)
   garageReady: false,
   google, signIn, signUp, resetPass, newPass, signOut, save, remove, pending, takePending, saveProfile, photo,
-  carGet, carAdd, carEdit, carRemove, carPhotos, waStart, waWait, teamGet, teamAdd, teamRemove,
+  carGet, carAdd, carEdit, carRemove, carPhotos, waStart, waWait, teamGet, teamAdd, teamRemove, ledgerGet,
   team: { owner: true },
 };
 Component.auth = auth;
@@ -223,6 +223,7 @@ async function carEdit(id, fields) {
 }
 // the showroom's team (owner only): people added by email work on the same cars, without the buy price
 async function teamGet() { return call('GET', '/api/garage?team=1'); }
+async function ledgerGet(month) { return call('GET', '/api/garage?ledger=' + month); }
 async function teamAdd(email) { return call('POST', '/api/garage?team=1', { email }); }
 async function teamRemove(email) { return call('DELETE', '/api/garage?team=1&email=' + encodeURIComponent(email)); }
 

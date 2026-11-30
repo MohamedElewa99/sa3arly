@@ -67,3 +67,30 @@ def test_team_sees_the_cars_but_not_the_buy_price(db):
     assert garage.team_remove(db, boss, "WORKER@x.co") and garage.scope(db, worker, "worker@x.co")["owner"] is True
     db.execute("delete from my_cars where user_id = %s", (boss,))
     db.execute("delete from profiles where user_id in (%s, %s)", (boss, worker))
+
+
+@pytest.mark.skipif(not URL, reason="set TEST_DATABASE_URL to run")
+def test_month_accounts(db):
+    import datetime
+    import uuid
+    from sa3arly import secure
+    secure.migrate(db)
+    boss = str(uuid.uuid4())
+    mk = lambda price, cost, exp=None: garage.add(db, boss, garage.clean({"car": {"make": "Kia", "model": "Rio", "year": 2019}, "km": 1, "price": price,
+                                                                          "cost": cost, "expenses": exp})[0])["id"]
+    a, b, c, d = mk(500000, 400000, 20000), mk(300000, 320000), mk(250000, None), mk(900000, 800000)
+    for cid in (a, b, c):
+        garage.update(db, boss, cid, {"status": "sold"})
+    garage.update(db, boss, a, {"sold_price": 520000})                         # it went for more than asked
+    assert garage.get(db, boss, a)["soldPrice"] == 520000
+    assert garage.remove(db, boss, b) and garage.get(db, boss, b) is None      # hidden, still counted
+    month = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=2))).strftime("%Y-%m")
+    L = garage.ledger(db, boss, month)
+    assert L["count"] == 3 and L["revenue"] == 520000 + 300000 + 250000
+    assert L["profit"] == 100000 and L["loss"] == 20000 and L["net"] == 80000 and L["noCost"] == 1
+    assert L["stock"] == {"count": 1, "value": 900000, "cost": 800000, "noCost": 0} and L["added"] == 4
+    assert [x["deleted"] for x in L["sold"] if x["id"] == b] == [True]
+    garage.update(db, boss, c, {"status": "available"})                        # back in stock: no longer a sale
+    assert garage.ledger(db, boss, month)["count"] == 2 and garage.ledger(db, boss, "nope") == {}
+    assert garage.remove(db, boss, d) and db.execute("select count(*) from my_cars where id = %s", (d,)).fetchone()[0] == 0
+    db.execute("delete from my_cars where user_id = %s", (boss,))

@@ -25,7 +25,7 @@ def car_id(h):
 
 
 def owner_only(f: dict, sc: dict) -> dict:
-    """A team member never sets what the owner paid or spent."""
+    """A team member never sets what the owner paid or spent (he may record what a car sold for)."""
     return f if sc["owner"] else {k: v for k, v in f.items() if k not in ("cost", "expenses")}
 
 
@@ -50,6 +50,10 @@ class handler(BaseHTTPRequestHandler):
                         "size": len(garage.team(cx, sc["shop"])) if sc["owner"] else 0}
                 if "team" in q:
                     return send(self, 200, dict(info, members=garage.team(cx, sc["shop"]) if sc["owner"] else []))
+                if "ledger" in q:
+                    if not sc["owner"]:
+                        return send(self, 403, {"error": "owner only"})
+                    return send(self, 200, garage.ledger(cx, sc["shop"], q.get("ledger", "")))
                 if one:
                     item = garage.get(cx, sc["shop"], cid, sc["owner"])
                     return send(self, 200 if item else 404, {"item": item} if item else {"error": "not found"})

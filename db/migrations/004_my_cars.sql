@@ -33,4 +33,8 @@ create table if not exists team_members (
   primary key (owner_id, email)
 );
 create unique index if not exists team_members_member on team_members (member_id) where member_id is not null;
+-- the month's accounts: when a car was sold and for how much; a deleted car keeps its row (hidden) so a sale stays counted
+alter table my_cars add column if not exists sold_at timestamptz;
+alter table my_cars add column if not exists sold_price bigint;
+alter table my_cars add column if not exists deleted_at timestamptz;
 alter table team_members enable row level security;
