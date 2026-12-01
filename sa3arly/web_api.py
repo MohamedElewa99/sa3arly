@@ -480,6 +480,8 @@ def _zero_rows(cx) -> list:
             rows.append((mk, mo, ZERO_ADS_TRIM, y, p0, None, "zero_ads", None, seen, "market", n0))
         else:
             rows.append((mk, mo, ZERO_NEAR_TRIM, y, pn, None, "near_ads", None, seen, "near", nn))
+    real0 = {(r[0], r[1]) for r in rows if r[9] == "market"}      # real 0 km ads beat the low-km estimate
+    rows = [r for r in rows if r[9] != "near" or (r[0], r[1]) not in real0]
     newest = {}
     for r in rows:
         newest[(r[0], r[1])] = max(newest.get((r[0], r[1]), 0), r[3])
