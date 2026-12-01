@@ -2028,22 +2028,23 @@ class Component extends React.Component {
         if (!ZP.make) return { title: it.make, logo: logo(it.make), hasLogo: !!logo(it.make), sub: it.models + ' موديل، ' + it.trims + ' فئة', subColor: t.mute, right: 'من ' + fmt(it.from), rightSub: '', rsColor: t.mute,
           go: function () { self.setState({ zp: { make: it.make }, zpq: '' }); } };
         if (!ZP.model) return { title: it.model + ' ' + it.year,
-          sub: it.kind === 'old' ? 'آخر سعر زيرو كان، ' + dmy(it.since) : it.kind === 'market' ? 'مستوردة · من ' + it.n + ' إعلان زيرو كيلو' : it.trims + (it.trims === 1 ? ' فئة' : ' فئات'),
-          subColor: it.kind === 'old' ? t.warn : t.mute,
+          sub: it.kind === 'old' ? 'آخر سعر زيرو كان، ' + dmy(it.since) : it.kind === 'market' ? 'مستوردة · من ' + it.n + ' إعلان زيرو كيلو' : it.kind === 'near' ? 'تقديري · من ' + it.n + ' إعلان قليل الكيلو' : it.trims + (it.trims === 1 ? ' فئة' : ' فئات'),
+          subColor: it.kind === 'old' || it.kind === 'near' ? t.warn : t.mute,
           right: fmt(it.from), rightSub: it.to > it.from ? 'لحد ' + fmt(it.to) : '', rsColor: t.mute,
           go: function () { self.setState({ zp: { make: ZP.make, model: it.model }, zpq: '' }); } };
-        return { title: it.trim, sub: it.kind === 'old' ? 'آخر سعر زيرو كان، ' + dmy(it.changed_on) : it.kind === 'market' ? 'موديل ' + it.year + '، متوسط ' + it.n + ' إعلان' : 'موديل ' + it.year + (it.changed_on ? '، من ' + dmy(it.changed_on) : ''),
-          subColor: it.kind === 'old' ? t.warn : t.mute, right: fmt(it.price), rightSub: chg(it.change), rsColor: it.change > 0 ? t.warn : '#5B9CF5',
+        return { title: it.trim, sub: it.kind === 'old' ? 'آخر سعر زيرو كان، ' + dmy(it.changed_on) : it.kind === 'market' || it.kind === 'near' ? 'موديل ' + it.year + '، متوسط ' + it.n + ' إعلان' : 'موديل ' + it.year + (it.changed_on ? '، من ' + dmy(it.changed_on) : ''),
+          subColor: it.kind === 'old' || it.kind === 'near' ? t.warn : t.mute, right: fmt(it.price), rightSub: chg(it.change), rsColor: it.change > 0 ? t.warn : '#5B9CF5',
           go: function () { self.setState({ zp: { make: ZP.make, model: ZP.model, trim: it.full + '|' + it.year }, zpq: '' }); } };
       }).concat(zpExtra.map(function (x) {
         var y = x.i.years[x.i.years.length - 1];
         return { title: x.md + ' ' + y, logo: '', hasLogo: false, sub: 'مفيش سعر زيرو متسجل ليها · ' + x.i.n + ' إعلان مستعمل', subColor: t.mute, right: 'سعّرها', rightSub: 'من السوق', rsColor: t.mute,
           go: function () { self.setState({ zp: null, zpq: '' }); self.setCar({ make: x.mk, model: x.md, year: y, trim: x.i.trims[0] }, 0); } };
       })),
-      zdHead: zpTrim && zpTrim.kind === 'old' ? 'آخر سعر زيرو كان' : zpTrim && zpTrim.kind === 'market' ? 'سعر الزيرو في السوق' : 'سعر الزيرو',
-      zdHasNote: !!(zpTrim && zpTrim.kind && zpTrim.kind !== 'now'), zdNoteColor: zpTrim && zpTrim.kind === 'old' ? t.warn : t.mute,
+      zdHead: zpTrim && zpTrim.kind === 'old' ? 'آخر سعر زيرو كان' : zpTrim && zpTrim.kind === 'market' ? 'سعر الزيرو في السوق' : zpTrim && zpTrim.kind === 'near' ? 'سعر زيرو تقديري' : 'سعر الزيرو',
+      zdHasNote: !!(zpTrim && zpTrim.kind && zpTrim.kind !== 'now'), zdNoteColor: zpTrim && (zpTrim.kind === 'old' || zpTrim.kind === 'near') ? t.warn : t.mute,
       zdNote: !zpTrim ? '' : zpTrim.kind === 'old' ? 'ده آخر سعر زيرو متسجل من الوكيل، بتاريخ ' + dmy(zpTrim.changed_on) + '. ممكن يكون اتغير من ساعتها.'
-        : zpTrim.kind === 'market' ? 'العربية دي مستوردة ومش بتتباع من الوكيل، فالسعر ده متوسط ' + zpTrim.n + ' إعلان زيرو كيلو، آخرهم ' + dmy(zpTrim.changed_on) + '.' : '',
+        : zpTrim.kind === 'market' ? 'العربية دي مستوردة ومش بتتباع من الوكيل، فالسعر ده متوسط ' + zpTrim.n + ' إعلان زيرو كيلو، آخرهم ' + dmy(zpTrim.changed_on) + '.'
+        : zpTrim.kind === 'near' ? 'مفيش سعر وكيل ولا إعلانات زيرو كيلو للعربية دي، فده تقدير: متوسط ' + zpTrim.n + ' إعلان من أحدث موديل وعداده أقل من 20,000 كم، آخرهم ' + dmy(zpTrim.changed_on) + '. الزيرو الحقيقي غالباً أعلى شوية.' : '',
       zdYear: zpTrim ? zpTrim.year : '', zdPrice: zpTrim ? fmt(zpTrim.price) : '',
       zdHasChange: !!(zpTrim && zpTrim.change), zdChange: zpTrim && zpTrim.change ? chg(zpTrim.change) + ' عن السعر اللي قبله (' + fmt(zpTrim.prev) + ')' : '',
       zdChangeColor: zpTrim && zpTrim.change > 0 ? t.warn : '#5B9CF5',

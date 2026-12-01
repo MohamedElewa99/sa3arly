@@ -297,11 +297,11 @@ def main(argv=None):
             used = cx.execute("""select mk.name_en, mo.name_en, count(*), max(l.year) from listings l
                                  join makes mk on mk.id = l.make_id join models mo on mo.id = l.model_id
                                  where l.year >= %s group by 1, 2 having count(*) >= 3""", (date.today().year - 4,)).fetchall()
-        kinds = {"now": 0, "old": 0, "market": 0}
+        kinds = {"now": 0, "old": 0, "market": 0, "near": 0}
         for v in have.values():
-            kinds["now" if "now" in v else "old" if "old" in v else "market"] += 1
+            kinds["now" if "now" in v else "old" if "old" in v else "market" if "market" in v else "near"] += 1
         miss = sorted((mk, mo, n, y) for mk, mo, n, y in used if (mk, mo) not in have)
-        print(f"[zeroaudit] models with a zero price: {len(have)} (agent now {kinds['now']}, agent old {kinds['old']}, 0 km ads {kinds['market']})")
+        print(f"[zeroaudit] models with a zero price: {len(have)} (agent now {kinds['now']}, agent old {kinds['old']}, 0 km ads {kinds['market']}, low-km estimate {kinds['near']})")
         print(f"[zeroaudit] recent models with ads but no zero price: {len(miss)}")
         for mk, mo, n, y in miss:
             print(f"[zeroaudit] missing | {mk} | {mo} | ads {n} | newest year {y}")

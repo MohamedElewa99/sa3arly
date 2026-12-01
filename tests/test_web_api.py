@@ -184,3 +184,16 @@ def test_zero_keeps_old_prices_and_prices_imported_cars_from_0km_ads(db):
     assert models["Born"]["kind"] == "market" and models["Born"]["from"] == 2_100_000 and models["Born"]["n"] == 3   # the 40,000 km ad is not zero
     t = zero(db, "Cupra", "Born")["items"][0]
     assert t["kind"] == "market" and t["price"] == 2_100_000 and t["source"] == "إعلانات زيرو كيلو في السوق"
+
+
+def test_zero_estimate_from_low_km_ads_when_nothing_else(db):
+    from datetime import date
+    from sa3arly.web_api import zero
+    mk = db.execute("select id from makes where name_en = 'Cupra'").fetchone()[0]
+    mo = db.execute("insert into models (make_id, slug, name_en) values (%s, 'tavascan', 'Tavascan') returning id", (mk,)).fetchone()[0]
+    y = date.today().year
+    for i, (km, p) in enumerate([(8_000, 1_800_000), (12_000, 1_700_000), (90_000, 900_000)]):
+        db.execute("""insert into listings (source, source_id, url, make_id, model_id, year, km, price_egp)
+                      values ('hatla2ee', %s, 'u', %s, %s, %s, %s, %s)""", (f"t{i}", mk, mo, y, km, p))
+    m = [x for x in zero(db, "Cupra")["items"] if x["model"] == "Tavascan"][0]
+    assert m["kind"] == "near" and m["from"] == 1_750_000 and m["n"] == 2     # the 90,000 km ad is left out
