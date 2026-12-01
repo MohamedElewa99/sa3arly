@@ -224,8 +224,13 @@ input[type=checkbox]:checked{transform:scale(1.12)}
     <section aria-labelledby="mkt" style="margin-top: 40px; display: flex; flex-direction: column">
       <div style="display: flex; align-items: baseline; justify-content: space-between">
         <h2 id="mkt" style="margin: 0; font-size: 13px; font-weight: 500; color: {{ t.mute }}">السوق النهارده</h2>
+        <sc-if value="{{ mktHas }}" hint-placeholder-val="{{ true }}">
         <button class="press" onClick="{{ toggleMore }}" style="min-height: 40px; padding: 0; background: none; border: none; color: {{ t.mute }}; font-size: 13px">{{ moreLabel }}</button>
+        </sc-if>
       </div>
+      <sc-if value="{{ mktDown }}" hint-placeholder-val="{{ false }}">
+        <p class="fu" role="status" style="margin: 14px 0 0; font-size: 14px; color: {{ t.mute }}">مش قادرين نجيب السوق دلوقتي</p>
+      </sc-if>
       <sc-if value="{{ moreOpen }}" hint-placeholder-val="{{ false }}">
       <div role="tablist" aria-label="نوع التغيير" class="fu" style="margin-top: 12px; display: flex; gap: 6px; overflow-x: auto">
         <sc-for list="{{ mFilters }}" as="mf" hint-placeholder-count="4">
@@ -1759,6 +1764,9 @@ input[type=checkbox]:checked{transform:scale(1.12)}
         <h2 id="dk-mkt" style="margin: 0; font-size: 30px; font-weight: 600">السوق النهارده</h2>
         <span style="font-size: 14px; color: {{ t.mute }}">تغييرات أسعار الزيرو، ولقطات نزلت أرخص من السوق</span>
       </div>
+      <sc-if value="{{ mktDown }}" hint-placeholder-val="{{ false }}">
+        <p role="status" style="margin: 0; font-size: 16px; color: {{ t.mute }}">مش قادرين نجيب السوق دلوقتي</p>
+      </sc-if>
       <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
         <sc-for list="{{ deskMarket }}" as="dm" hint-placeholder-count="6">
           <button data-reveal="" class="press" onClick="{{ dm.go }}" style="min-height: 140px; padding: 20px; border-radius: 18px; border: 1px solid {{ t.line }}; background: {{ t.soft }}; color: {{ t.ink }}; text-align: right; display: flex; flex-direction: column; justify-content: space-between; gap: 14px">
@@ -2090,20 +2098,6 @@ class Component extends DCLogic {
       return { score: s, exact: exact };
     }
     return { norm: norm, key: key, sim: sim, tokens: tokens, joined: joined, score: score, variants: variants };
-  }
-  static get MARKET() {
-    return [
-      { t: 'zero', name: 'تويوتا كورولا 2026، فئة Elite', kind: 'سعر الزيرو', when: 'النهارده', price: 1485000, old: 1450000, delta: 35000, up: true, source: 'هتلاقي',
-        car: { make: 'تويوتا', model: 'كورولا', year: 2026, trim: 'Elite' }, km: 0 },
-      { t: 'deal', name: 'كيا سبورتاج 2021، 78,000 كم', kind: 'لقطة على هتلاقي', when: 'من 3 ساعات', price: 1190000, median: 1280000, delta: -7, pct: true, up: false, source: 'هتلاقي', city: 'القاهرة', url: '',
-        car: { make: 'كيا', model: 'سبورتاج', year: 2021, trim: 'EX' }, km: 78000 },
-      { t: 'zero', name: 'هيونداي إلنترا 2026، فئة Smart', kind: 'سعر الزيرو', when: 'امبارح', price: 1230000, old: 1250000, delta: -20000, up: false, source: 'هتلاقي',
-        car: { make: 'هيونداي', model: 'إلنترا', year: 2026, trim: 'Smart' }, km: 0 },
-      { t: 'used', name: 'كوبرا فورمينتور 2022', kind: 'رينج المستعمل', when: 'الأسبوع ده', price: 1520000, old: 1545000, delta: -1.5, pct: true, up: false, source: '14 إعلان',
-        car: { make: 'كوبرا', model: 'فورمينتور', year: 2022, trim: 'VZ' }, km: 100000 },
-      { t: 'deal', name: 'نيسان صني 2019، 96,000 كم', kind: 'لقطة على السوق المفتوح', when: 'من 5 ساعات', price: 495000, median: 545000, delta: -9, pct: true, up: false, source: 'السوق المفتوح', city: 'الجيزة', url: '',
-        car: { make: 'نيسان', model: 'صني', year: 2019, trim: 'Baseline' }, km: 96000 }
-    ];
   }
   constructor(props) {
     super(props);
@@ -3102,7 +3096,8 @@ class Component extends DCLogic {
 
     var carName = car.make + ' ' + car.model + ' ' + car.trim + ' ' + car.year;
     var carShort = car.make + ' ' + car.model + ' ' + car.year;
-    var MARKET = Component.remoteMarket || Component.MARKET;
+    var MARKET = Component.remoteMarket || [];   // live only: never show sample prices
+    var mktDown = !MARKET.length && Component.marketState === 'down';
     var logo = function (mk) { return (Component.logoFor && Component.logoFor(mk)) || ''; };
     var pickOpts = [], pickTop = [];
     if (S.picker) {
@@ -4250,6 +4245,7 @@ class Component extends DCLogic {
       paintLoading: !S.paintReady, paintOp: S.paintReady ? 1 : 0,
       wmKey: 'w' + S.wm, penKey: 'p' + S.wm,
       rewrite: function () { self.setState({ wm: self.state.wm + 1 }); },
+      mktDown: mktDown, mktHas: MARKET.length > 0,
       moreOpen: S.more, moreLabel: S.more ? 'أقل' : 'كل التغييرات',
       toggleMore: function () { self.setState({ more: !self.state.more, mf: 'all' }); },
       partsOpen: S.partsOpen, partsStr: S.partsOpen ? 'true' : 'false', partsRot: S.partsOpen ? 180 : 0,

@@ -1,4 +1,4 @@
-// Live data for the app: catalog, quotes and market come from /api; the design's sample data stays as fallback.
+// Live data for the app: catalog, quotes and market come from /api. The catalog falls back to the design's sample; the market never does.
 import Component from './App.jsx';
 
 const API = import.meta.env.VITE_API_BASE || '';
@@ -27,11 +27,15 @@ export async function loadCatalog() {
   } catch (e) { /* offline or API not deployed yet: keep the sample catalog */ }
 }
 
+// the market list is live only: when it can't load, the home page says so instead of showing any prices
 export async function loadMarket() {
+  Component.marketState = 'loading';
   try {
     const data = await getJSON('/api/market');
-    if (data && data.items && data.items.length) { Component.remoteMarket = data.items; refresh(); }
-  } catch (e) { /* keep sample market */ }
+    if (data && data.items && data.items.length) { Component.remoteMarket = data.items; Component.marketState = 'ok'; }
+    else Component.marketState = 'down';
+  } catch (e) { Component.marketState = 'down'; }
+  refresh();
 }
 
 Component.remoteQuote = function (car, km) {

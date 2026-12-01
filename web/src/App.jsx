@@ -225,20 +225,6 @@ class Component extends React.Component {
     }
     return { norm: norm, key: key, sim: sim, tokens: tokens, joined: joined, score: score, variants: variants };
   }
-  static get MARKET() {
-    return [
-      { t: 'zero', name: 'تويوتا كورولا 2026، فئة Elite', kind: 'سعر الزيرو', when: 'النهارده', price: 1485000, old: 1450000, delta: 35000, up: true, source: 'هتلاقي',
-        car: { make: 'تويوتا', model: 'كورولا', year: 2026, trim: 'Elite' }, km: 0 },
-      { t: 'deal', name: 'كيا سبورتاج 2021، 78,000 كم', kind: 'لقطة على هتلاقي', when: 'من 3 ساعات', price: 1190000, median: 1280000, delta: -7, pct: true, up: false, source: 'هتلاقي', city: 'القاهرة', url: '',
-        car: { make: 'كيا', model: 'سبورتاج', year: 2021, trim: 'EX' }, km: 78000 },
-      { t: 'zero', name: 'هيونداي إلنترا 2026، فئة Smart', kind: 'سعر الزيرو', when: 'امبارح', price: 1230000, old: 1250000, delta: -20000, up: false, source: 'هتلاقي',
-        car: { make: 'هيونداي', model: 'إلنترا', year: 2026, trim: 'Smart' }, km: 0 },
-      { t: 'used', name: 'كوبرا فورمينتور 2022', kind: 'رينج المستعمل', when: 'الأسبوع ده', price: 1520000, old: 1545000, delta: -1.5, pct: true, up: false, source: '14 إعلان',
-        car: { make: 'كوبرا', model: 'فورمينتور', year: 2022, trim: 'VZ' }, km: 100000 },
-      { t: 'deal', name: 'نيسان صني 2019، 96,000 كم', kind: 'لقطة على السوق المفتوح', when: 'من 5 ساعات', price: 495000, median: 545000, delta: -9, pct: true, up: false, source: 'السوق المفتوح', city: 'الجيزة', url: '',
-        car: { make: 'نيسان', model: 'صني', year: 2019, trim: 'Baseline' }, km: 96000 }
-    ];
-  }
   constructor(props) {
     super(props);
     this.state = {
@@ -1236,7 +1222,8 @@ class Component extends React.Component {
 
     var carName = car.make + ' ' + car.model + ' ' + car.trim + ' ' + car.year;
     var carShort = car.make + ' ' + car.model + ' ' + car.year;
-    var MARKET = Component.remoteMarket || Component.MARKET;
+    var MARKET = Component.remoteMarket || [];   // live only: never show sample prices
+    var mktDown = !MARKET.length && Component.marketState === 'down';
     var logo = function (mk) { return (Component.logoFor && Component.logoFor(mk)) || ''; };
     var pickOpts = [], pickTop = [];
     if (S.picker) {
@@ -2384,6 +2371,7 @@ class Component extends React.Component {
       paintLoading: !S.paintReady, paintOp: S.paintReady ? 1 : 0,
       wmKey: 'w' + S.wm, penKey: 'p' + S.wm,
       rewrite: function () { self.setState({ wm: self.state.wm + 1 }); },
+      mktDown: mktDown, mktHas: MARKET.length > 0,
       moreOpen: S.more, moreLabel: S.more ? 'أقل' : 'كل التغييرات',
       toggleMore: function () { self.setState({ more: !self.state.more, mf: 'all' }); },
       partsOpen: S.partsOpen, partsStr: S.partsOpen ? 'true' : 'false', partsRot: S.partsOpen ? 180 : 0,
@@ -2525,8 +2513,13 @@ class Component extends React.Component {
 <section aria-labelledby="mkt" style={css("margin-top: 40px; display: flex; flex-direction: column")}>
 <div style={css("display: flex; align-items: baseline; justify-content: space-between")}>
 <h2 id="mkt" style={css(`margin: 0; font-size: 13px; font-weight: 500; color: ${v.t.mute}`)}>السوق النهارده</h2>
+{(v.mktHas) && (<>
 <button className="press" onClick={v.toggleMore} style={css(`min-height: 40px; padding: 0; background: none; border: none; color: ${v.t.mute}; font-size: 13px`)}>{v.moreLabel}</button>
+</>)}
 </div>
+{(v.mktDown) && (<>
+<p className="fu" role="status" style={css(`margin: 14px 0 0; font-size: 14px; color: ${v.t.mute}`)}>مش قادرين نجيب السوق دلوقتي</p>
+</>)}
 {(v.moreOpen) && (<>
 <div role="tablist" aria-label="نوع التغيير" className="fu" style={css("margin-top: 12px; display: flex; gap: 6px; overflow-x: auto")}>
 {(v.mFilters || []).map((mf, i3) => (<React.Fragment key={i3}>
@@ -4015,6 +4008,9 @@ class Component extends React.Component {
 <h2 id="dk-mkt" style={css("margin: 0; font-size: 30px; font-weight: 600")}>السوق النهارده</h2>
 <span style={css(`font-size: 14px; color: ${v.t.mute}`)}>تغييرات أسعار الزيرو، ولقطات نزلت أرخص من السوق</span>
 </div>
+{(v.mktDown) && (<>
+<p role="status" style={css(`margin: 0; font-size: 16px; color: ${v.t.mute}`)}>مش قادرين نجيب السوق دلوقتي</p>
+</>)}
 <div style={css("display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px")}>
 {(v.deskMarket || []).map((dm, i55) => (<React.Fragment key={i55}>
 <button data-reveal="" className="press" onClick={dm.go} style={css(`min-height: 140px; padding: 20px; border-radius: 18px; border: 1px solid ${v.t.line}; background: ${v.t.soft}; color: ${v.t.ink}; text-align: right; display: flex; flex-direction: column; justify-content: space-between; gap: 14px`)}>
