@@ -423,17 +423,32 @@ def market(cx, limit: int = 12) -> dict:
 
 
 # ---------------------------------------------------------------- zero prices: makes -> models -> trims -> one trim
+# Every model gets a zero price:
+#   "now"    the agent's price, updated in the last STALE_DAYS
+#   "old"    the agent's last price, older than that (stopped / not updated): shown as "last zero price was X, on <date>"
+#   "market" never sold by the agent (imported, e.g. BYD Song Plus): the median of 0 km ads of its newest year
+STALE_DAYS = 120
 ZERO_SQL = """
 with latest as (
   select distinct on (z.model_id, z.trim_name, z.model_year)
          z.make_id, z.model_id, z.trim_name, z.model_year, z.price_egp, z.market_price_egp, z.source, z.source_url, z.effective_on
   from zero_prices z
-  where z.model_id is not null and z.effective_on > now() - interval '120 days'
+  where z.model_id is not null
   order by z.model_id, z.trim_name, z.model_year, z.effective_on desc, z.scraped_at desc
 )
 select mk.name_en, mo.name_en, l.trim_name, l.model_year, l.price_egp, l.market_price_egp, l.source, l.source_url, l.effective_on
 from latest l join makes mk on mk.id = l.make_id join models mo on mo.id = l.model_id
 """
+ZERO_ADS_SQL = """
+select mk.name_en, mo.name_en, l.year,
+       percentile_cont(0.5) within group (order by l.price_egp)::bigint, count(*), max(l.last_seen)::date
+from listings l join makes mk on mk.id = l.make_id join models mo on mo.id = l.model_id
+where l.km is not null and l.km <= 1000 and l.price_egp between 100000 and 200000000
+  and l.year >= extract(year from now())::int - 3
+  and not exists (select 1 from zero_prices z where z.model_id = l.model_id)
+group by 1, 2, 3
+"""
+ZERO_ADS_TRIM = "زيرو كيلو، من الإعلانات"
 
 
 def _trim_label(make: str, model: str, trim: str) -> str:
@@ -446,14 +461,32 @@ def _trim_label(make: str, model: str, trim: str) -> str:
     return t or "الفئة الأساسية"
 
 
-def zero(cx, make: str | None = None, model: str | None = None) -> dict:
-    rows = cx.execute(ZERO_SQL).fetchall()
+def _zero_rows(cx) -> list:
+    """(make, model, trim, year, price, market, source, url, date, kind, n_ads), newest model year(s) of every model."""
+    from datetime import date, timedelta
+    cut = date.today() - timedelta(days=STALE_DAYS)
+    rows = []
+    for r in cx.execute(ZERO_SQL).fetchall():
+        on = r[8].date() if hasattr(r[8], "date") else r[8]
+        rows.append(tuple(r) + ("now" if on and on >= cut else "old", 0))
+    for mk, mo, y, p, n, seen in cx.execute(ZERO_ADS_SQL).fetchall():
+        rows.append((mk, mo, ZERO_ADS_TRIM, y, p, None, "zero_ads", None, seen, "market", n))
     newest = {}
-    for mk, mo, *_rest in rows:
-        y = _rest[1]
-        newest[(mk, mo)] = max(newest.get((mk, mo), 0), y)
+    for r in rows:
+        newest[(r[0], r[1])] = max(newest.get((r[0], r[1]), 0), r[3])
     # only the current model year(s): a model can still list last year's trims for a while
-    rows = [r for r in rows if r[3] >= newest[(r[0], r[1])] - 1]
+    rows = [r for r in rows if r[3] >= newest[(r[0], r[1])] - (0 if r[9] == "market" else 1)]
+    # a model whose agent price is current drops its stale old-year trims
+    fresh = {(r[0], r[1]) for r in rows if r[9] == "now"}
+    return [r for r in rows if r[9] != "old" or (r[0], r[1]) not in fresh]
+
+
+def _kind(kinds) -> str:
+    return "now" if "now" in kinds else "old" if "old" in kinds else "market"
+
+
+def zero(cx, make: str | None = None, model: str | None = None) -> dict:
+    rows = _zero_rows(cx)
     if not make:
         acc: dict = {}
         for mk, mo, tr, y, p, *_ in rows:
@@ -466,11 +499,18 @@ def zero(cx, make: str | None = None, model: str | None = None) -> dict:
     rows = [r for r in rows if r[0].lower() == make.lower()]
     if not model:
         acc = {}
-        for mk, mo, tr, y, p, *_ in rows:
-            a = acc.setdefault(mo, {"model": mo, "trims": 0, "from": p, "to": p, "year": y})
+        for mk, mo, tr, y, p, mkt, src, url, on, kind, n in rows:
+            a = acc.setdefault(mo, {"model": mo, "trims": 0, "from": p, "to": p, "year": y, "kinds": set(), "since": on, "n": 0})
             a["trims"] += 1
             a["from"], a["to"], a["year"] = min(a["from"], p), max(a["to"], p), max(a["year"], y)
-        return {"level": "models", "make": rows[0][0] if rows else make, "items": sorted(acc.values(), key=lambda a: a["from"])}
+            a["kinds"].add(kind)
+            a["since"], a["n"] = max(a["since"], on), a["n"] + n
+        out = []
+        for a in acc.values():
+            k = _kind(a.pop("kinds"))
+            out.append(dict(a, kind=k, since=a["since"].isoformat()))
+        order = {"now": 0, "old": 1, "market": 2}       # the agent's current prices first
+        return {"level": "models", "make": rows[0][0] if rows else make, "items": sorted(out, key=lambda a: (order[a["kind"]], a["from"]))}
     rows = [r for r in rows if r[1].lower() == model.lower()]
     hist = {}
     if rows:
@@ -483,11 +523,12 @@ def zero(cx, make: str | None = None, model: str | None = None) -> dict:
             if not h or h[-1]["price"] != p:
                 h.append({"date": on.isoformat(), "price": p})
     items = []
-    for mk, mo, tr, y, p, mkt, src, url, on in rows:
-        h = hist.get((tr, y), [])
+    for mk, mo, tr, y, p, mkt, src, url, on, kind, n in rows:
+        h = hist.get((tr, y), []) if kind != "market" else []
         prev = h[-2]["price"] if len(h) >= 2 else None
-        items.append({"trim": _trim_label(mk, mo, tr), "full": tr, "year": y, "price": p, "market": mkt,
+        items.append({"trim": tr if kind == "market" else _trim_label(mk, mo, tr), "full": tr, "year": y, "price": p, "market": mkt,
                       "prev": prev, "change": (p - prev) if prev else None, "changed_on": h[-1]["date"] if h else on.isoformat(),
-                      "source": SOURCE_AR.get(src, src), "url": url, "history": h[-8:]})
+                      "source": "إعلانات زيرو كيلو في السوق" if kind == "market" else SOURCE_AR.get(src, src), "url": url,
+                      "history": h[-8:], "kind": kind, "n": n})
     items.sort(key=lambda a: (-a["year"], a["price"]))
     return {"level": "trims", "make": rows[0][0] if rows else make, "model": rows[0][1] if rows else model, "items": items}

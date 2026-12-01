@@ -158,3 +158,29 @@ def test_site_connection_runs_as_sa3_api(db, monkeypatch):
         cx.execute("select count(*) from profiles")
         with pytest.raises(psycopg.errors.InsufficientPrivilege):
             cx.execute("delete from listings")
+
+
+def test_zero_keeps_old_prices_and_prices_imported_cars_from_0km_ads(db):
+    from datetime import date, timedelta
+    from sa3arly.common import ZeroPrice
+    from sa3arly.store import PgStore
+    from sa3arly.web_api import zero
+    mk = db.execute("select id from makes where name_en = 'Cupra'").fetchone()[0]
+    db.execute("insert into models (make_id, slug, name_en) values (%s, 'leon', 'Leon') on conflict do nothing", (mk,))
+    db.commit()
+    s = PgStore(URL)
+    long_ago = (date.today() - timedelta(days=400)).isoformat()
+    s.zero(ZeroPrice(source="hatla2ee", make_raw="Cupra", full_name="Cupra Leon 2025 FR", model_year=2025,
+                     price_egp=1_900_000, effective_on=long_ago))
+    s.flush()
+    s.close()
+    mo = db.execute("insert into models (make_id, slug, name_en) values (%s, 'born', 'Born') returning id", (mk,)).fetchone()[0]
+    y = date.today().year
+    for i, (km, p) in enumerate([(0, 2_000_000), (0, 2_100_000), (5, 2_200_000), (40_000, 1_000_000)]):
+        db.execute("""insert into listings (source, source_id, url, make_id, model_id, year, km, price_egp)
+                      values ('hatla2ee', %s, 'u', %s, %s, %s, %s, %s)""", (f"b{i}", mk, mo, y, km, p))
+    models = {m["model"]: m for m in zero(db, "Cupra")["items"]}
+    assert models["Leon"]["kind"] == "old" and models["Leon"]["from"] == 1_900_000 and models["Leon"]["since"] == long_ago
+    assert models["Born"]["kind"] == "market" and models["Born"]["from"] == 2_100_000 and models["Born"]["n"] == 3   # the 40,000 km ad is not zero
+    t = zero(db, "Cupra", "Born")["items"][0]
+    assert t["kind"] == "market" and t["price"] == 2_100_000 and t["source"] == "إعلانات زيرو كيلو في السوق"

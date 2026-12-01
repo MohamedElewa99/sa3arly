@@ -192,6 +192,7 @@ def main(argv=None):
     sub.add_parser("models", help="every model of every brand on Hatla2ee (old ones too), for the app's pickers")
     tp = sub.add_parser("trims", help="every version of every model year with its price new (YallaMotor), resumable")
     tp.add_argument("--max-pages", type=int, default=1500)
+    sub.add_parser("zeroaudit", help="which models have a zero price, and which don't")
     cc = sub.add_parser("catalog", help="print what the app's pickers show for some makes")
     cc.add_argument("--makes", default="Alfa Romeo,Proton,Hyundai")
     cc.add_argument("--top", type=int, default=0, help="instead: the N models with the most ads, all makes")
@@ -281,6 +282,29 @@ def main(argv=None):
         for mk in a.makes.split(","):
             for mo, info in sorted((c["makes"].get(mk.strip()) or {}).items()):
                 print(f"[catalog] {mk} | {mo} | years {info['years'][0]}-{info['years'][-1]} | ads {info['n']} | trims: {' < '.join(info['trims'][:8])}")
+        return 0
+
+    if a.cmd == "zeroaudit":
+        # which models in use have a zero price, and how (car names only: nothing private)
+        import os
+        import psycopg
+        from datetime import date
+        from .web_api import _zero_rows
+        with psycopg.connect(os.environ["DATABASE_URL"]) as cx:
+            have = {}
+            for r in _zero_rows(cx):
+                have.setdefault((r[0], r[1]), set()).add(r[9])
+            used = cx.execute("""select mk.name_en, mo.name_en, count(*), max(l.year) from listings l
+                                 join makes mk on mk.id = l.make_id join models mo on mo.id = l.model_id
+                                 where l.year >= %s group by 1, 2 having count(*) >= 3""", (date.today().year - 4,)).fetchall()
+        kinds = {"now": 0, "old": 0, "market": 0}
+        for v in have.values():
+            kinds["now" if "now" in v else "old" if "old" in v else "market"] += 1
+        miss = sorted((mk, mo, n, y) for mk, mo, n, y in used if (mk, mo) not in have)
+        print(f"[zeroaudit] models with a zero price: {len(have)} (agent now {kinds['now']}, agent old {kinds['old']}, 0 km ads {kinds['market']})")
+        print(f"[zeroaudit] recent models with ads but no zero price: {len(miss)}")
+        for mk, mo, n, y in miss:
+            print(f"[zeroaudit] missing | {mk} | {mo} | ads {n} | newest year {y}")
         return 0
 
     if a.cmd == "train":

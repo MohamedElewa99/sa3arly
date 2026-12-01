@@ -2025,17 +2025,25 @@ class Component extends React.Component {
       zpSearchPh: !ZP ? '' : ZP.model ? 'دوّر في الفئات' : ZP.make ? 'دوّر في موديلات ' + ZP.make : 'دوّر على ماركة: تويوتا، كيا…',
       zpEmpty: !!zpData && zpItems.length === 0 && zpExtra.length === 0, zpEmptyTxt: zpQ ? 'مفيش حاجة بالاسم ده.' : 'مفيش أسعار زيرو متسجلة هنا لسه.',
       zpRows: !ZP || ZP.trim ? [] : zpItems.map(function (it) {
-        if (!ZP.make) return { title: it.make, logo: logo(it.make), hasLogo: !!logo(it.make), sub: it.models + ' موديل، ' + it.trims + ' فئة', right: 'من ' + fmt(it.from), rightSub: '', rsColor: t.mute,
+        if (!ZP.make) return { title: it.make, logo: logo(it.make), hasLogo: !!logo(it.make), sub: it.models + ' موديل، ' + it.trims + ' فئة', subColor: t.mute, right: 'من ' + fmt(it.from), rightSub: '', rsColor: t.mute,
           go: function () { self.setState({ zp: { make: it.make }, zpq: '' }); } };
-        if (!ZP.model) return { title: it.model + ' ' + it.year, sub: it.trims + (it.trims === 1 ? ' فئة' : ' فئات'), right: fmt(it.from), rightSub: it.to > it.from ? 'لحد ' + fmt(it.to) : '', rsColor: t.mute,
+        if (!ZP.model) return { title: it.model + ' ' + it.year,
+          sub: it.kind === 'old' ? 'آخر سعر زيرو كان، ' + dmy(it.since) : it.kind === 'market' ? 'مستوردة · من ' + it.n + ' إعلان زيرو كيلو' : it.trims + (it.trims === 1 ? ' فئة' : ' فئات'),
+          subColor: it.kind === 'old' ? t.warn : t.mute,
+          right: fmt(it.from), rightSub: it.to > it.from ? 'لحد ' + fmt(it.to) : '', rsColor: t.mute,
           go: function () { self.setState({ zp: { make: ZP.make, model: it.model }, zpq: '' }); } };
-        return { title: it.trim, sub: 'موديل ' + it.year + (it.changed_on ? '، من ' + dmy(it.changed_on) : ''), right: fmt(it.price), rightSub: chg(it.change), rsColor: it.change > 0 ? t.warn : '#5B9CF5',
+        return { title: it.trim, sub: it.kind === 'old' ? 'آخر سعر زيرو كان، ' + dmy(it.changed_on) : it.kind === 'market' ? 'موديل ' + it.year + '، متوسط ' + it.n + ' إعلان' : 'موديل ' + it.year + (it.changed_on ? '، من ' + dmy(it.changed_on) : ''),
+          subColor: it.kind === 'old' ? t.warn : t.mute, right: fmt(it.price), rightSub: chg(it.change), rsColor: it.change > 0 ? t.warn : '#5B9CF5',
           go: function () { self.setState({ zp: { make: ZP.make, model: ZP.model, trim: it.full + '|' + it.year }, zpq: '' }); } };
       }).concat(zpExtra.map(function (x) {
         var y = x.i.years[x.i.years.length - 1];
-        return { title: x.md + ' ' + y, logo: '', hasLogo: false, sub: 'مستوردة، مش عند الوكيل · ' + x.i.n + ' إعلان في السوق', right: 'سعّرها', rightSub: 'من السوق', rsColor: t.mute,
+        return { title: x.md + ' ' + y, logo: '', hasLogo: false, sub: 'مفيش سعر زيرو متسجل ليها · ' + x.i.n + ' إعلان مستعمل', subColor: t.mute, right: 'سعّرها', rightSub: 'من السوق', rsColor: t.mute,
           go: function () { self.setState({ zp: null, zpq: '' }); self.setCar({ make: x.mk, model: x.md, year: y, trim: x.i.trims[0] }, 0); } };
       })),
+      zdHead: zpTrim && zpTrim.kind === 'old' ? 'آخر سعر زيرو كان' : zpTrim && zpTrim.kind === 'market' ? 'سعر الزيرو في السوق' : 'سعر الزيرو',
+      zdHasNote: !!(zpTrim && zpTrim.kind && zpTrim.kind !== 'now'), zdNoteColor: zpTrim && zpTrim.kind === 'old' ? t.warn : t.mute,
+      zdNote: !zpTrim ? '' : zpTrim.kind === 'old' ? 'ده آخر سعر زيرو متسجل من الوكيل، بتاريخ ' + dmy(zpTrim.changed_on) + '. ممكن يكون اتغير من ساعتها.'
+        : zpTrim.kind === 'market' ? 'العربية دي مستوردة ومش بتتباع من الوكيل، فالسعر ده متوسط ' + zpTrim.n + ' إعلان زيرو كيلو، آخرهم ' + dmy(zpTrim.changed_on) + '.' : '',
       zdYear: zpTrim ? zpTrim.year : '', zdPrice: zpTrim ? fmt(zpTrim.price) : '',
       zdHasChange: !!(zpTrim && zpTrim.change), zdChange: zpTrim && zpTrim.change ? chg(zpTrim.change) + ' عن السعر اللي قبله (' + fmt(zpTrim.prev) + ')' : '',
       zdChangeColor: zpTrim && zpTrim.change > 0 ? t.warn : '#5B9CF5',
@@ -3475,7 +3483,7 @@ class Component extends React.Component {
 {(zr.hasLogo) && (<><span aria-hidden="true" style={css("flex: none; width: 44px; height: 32px; border-radius: 8px; background: #FFFFFF; display: flex; align-items: center; justify-content: center")}><img src={zr.logo} alt="" loading="lazy" style={css("max-width: 36px; max-height: 24px; object-fit: contain")} /></span></>)}
 <span style={css("flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px")}>
 <span style={css("font-size: 15px; font-weight: 500")}>{zr.title}</span>
-<span style={css(`font-size: 12px; color: ${v.t.mute}`)}>{zr.sub}</span>
+<span style={css(`font-size: 12px; color: ${zr.subColor}`)}>{zr.sub}</span>
 </span>
 <span style={css("flex: none; display: flex; align-items: center; gap: 10px")}>
 <span style={css("display: flex; flex-direction: column; align-items: flex-end; gap: 3px")}>
@@ -3493,10 +3501,13 @@ class Component extends React.Component {
 {(v.zpDetail) && (<>
 <section className="fu" style={css("display: flex; flex-direction: column; gap: 18px; padding-top: 8px")}>
 <div style={css("display: flex; flex-direction: column; gap: 6px")}>
-<span style={css(`font-size: 13px; color: ${v.t.mute}`)}>سعر الزيرو، موديل {v.zdYear}</span>
+<span style={css(`font-size: 13px; color: ${v.t.mute}`)}>{v.zdHead}، موديل {v.zdYear}</span>
 <span className="num" style={css("font-size: 44px; font-weight: 200; line-height: 1.15")}>{v.zdPrice} <span style={css(`font-size: 16px; color: ${v.t.mute}`)}>جنيه</span></span>
 {(v.zdHasChange) && (<>
 <span className="num" style={css(`font-size: 14px; color: ${v.zdChangeColor}`)}>{v.zdChange}</span>
+</>)}
+{(v.zdHasNote) && (<>
+<span style={css(`font-size: 13px; line-height: 1.7; color: ${v.zdNoteColor}`)}>{v.zdNote}</span>
 </>)}
 </div>
 <div style={css("display: flex; flex-direction: column")}>
