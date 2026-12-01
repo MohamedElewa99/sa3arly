@@ -3343,6 +3343,17 @@ class Component extends DCLogic {
     var zpQ = S.zpq.trim();
     var zpKeyOf = function (it) { return it.trim ? it.trim + ' ' + it.year : it.model || it.make; };
     if (zpQ && !(ZP && ZP.trim)) zpItems = Component.fuzzy(zpQ, zpItems, zpKeyOf).map(function (h) { return h.item; });
+    // models of this make that the agent doesn't sell (imported, e.g. BYD Song Plus) but the market has ads for: priced from the market
+    var zpExtra = (function () {
+      if (!ZP || !ZP.make || ZP.model || !zpData) return [];
+      var mk = Object.keys(CAT || {}).filter(function (k) { return k.toLowerCase() === String(ZP.make).toLowerCase(); })[0];
+      if (!mk) return [];
+      var have = {}, yr = new Date().getFullYear();
+      (zpData.items || []).forEach(function (it) { have[String(it.model).toLowerCase()] = 1; });
+      var ex = Object.keys(CAT[mk]).filter(function (md) { var i = CAT[mk][md]; return !have[md.toLowerCase()] && i.n > 0 && i.years[i.years.length - 1] >= yr - 2; });
+      if (zpQ) ex = Component.fuzzy(zpQ, ex, String).map(function (h) { return h.item; });
+      return ex.map(function (md) { return { mk: mk, md: md, i: CAT[mk][md] }; });
+    })();
     var zpTrim = ZP && ZP.trim ? (zpData ? zpData.items : []).filter(function (it) { return it.full + '|' + it.year === ZP.trim; })[0] : null;
     var dmy = function (iso) { var d = new Date(iso); return isNaN(d) ? '' : d.getDate() + ' ' + ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'][d.getMonth()] + ' ' + d.getFullYear(); };
     var chg = function (c) { return c ? (c > 0 ? '▲ +' : '▼ −') + fmt(Math.abs(c)) : ''; };
@@ -3875,7 +3886,7 @@ class Component extends DCLogic {
       zpTitle: !ZP ? '' : zpTrim ? zpTrim.trim : ZP.model ? ZP.model + ' — الفئات' : ZP.make ? ZP.make + ' — الموديلات' : 'سعر الزيرو',
       zpList: !!ZP && !ZP.trim, zpDetail: !!zpTrim, zpLoading: !!ZP && !zpData,
       zpSearchPh: !ZP ? '' : ZP.model ? 'دوّر في الفئات' : ZP.make ? 'دوّر في موديلات ' + ZP.make : 'دوّر على ماركة: تويوتا، كيا…',
-      zpEmpty: !!zpData && zpItems.length === 0, zpEmptyTxt: zpQ ? 'مفيش حاجة بالاسم ده.' : 'مفيش أسعار زيرو متسجلة هنا لسه.',
+      zpEmpty: !!zpData && zpItems.length === 0 && zpExtra.length === 0, zpEmptyTxt: zpQ ? 'مفيش حاجة بالاسم ده.' : 'مفيش أسعار زيرو متسجلة هنا لسه.',
       zpRows: !ZP || ZP.trim ? [] : zpItems.map(function (it) {
         if (!ZP.make) return { title: it.make, logo: logo(it.make), hasLogo: !!logo(it.make), sub: it.models + ' موديل، ' + it.trims + ' فئة', right: 'من ' + fmt(it.from), rightSub: '', rsColor: t.mute,
           go: function () { self.setState({ zp: { make: it.make }, zpq: '' }); } };
@@ -3883,7 +3894,11 @@ class Component extends DCLogic {
           go: function () { self.setState({ zp: { make: ZP.make, model: it.model }, zpq: '' }); } };
         return { title: it.trim, sub: 'موديل ' + it.year + (it.changed_on ? '، من ' + dmy(it.changed_on) : ''), right: fmt(it.price), rightSub: chg(it.change), rsColor: it.change > 0 ? t.warn : '#5B9CF5',
           go: function () { self.setState({ zp: { make: ZP.make, model: ZP.model, trim: it.full + '|' + it.year }, zpq: '' }); } };
-      }),
+      }).concat(zpExtra.map(function (x) {
+        var y = x.i.years[x.i.years.length - 1];
+        return { title: x.md + ' ' + y, logo: '', hasLogo: false, sub: 'مستوردة، مش عند الوكيل · ' + x.i.n + ' إعلان في السوق', right: 'سعّرها', rightSub: 'من السوق', rsColor: t.mute,
+          go: function () { self.setState({ zp: null, zpq: '' }); self.setCar({ make: x.mk, model: x.md, year: y, trim: x.i.trims[0] }, 0);   // zero km: it's a new car } };
+      })),
       zdYear: zpTrim ? zpTrim.year : '', zdPrice: zpTrim ? fmt(zpTrim.price) : '',
       zdHasChange: !!(zpTrim && zpTrim.change), zdChange: zpTrim && zpTrim.change ? chg(zpTrim.change) + ' عن السعر اللي قبله (' + fmt(zpTrim.prev) + ')' : '',
       zdChangeColor: zpTrim && zpTrim.change > 0 ? t.warn : '#5B9CF5',

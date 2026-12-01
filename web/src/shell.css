@@ -1,5 +1,7 @@
 /* page around the app column: phones fill the screen, desktop shows a centred column */
 html, body { margin: 0; background: #000; height: 100%; }
+/* the page never scrolls sideways (a side swipe on iPhone was shifting whole screens off the edge) */
+html, body, #root { overflow-x: hidden; overflow-x: clip; overscroll-behavior-x: none; }
 body { font-family: 'Alexandria', sans-serif; -webkit-font-smoothing: antialiased; }
 #root { min-height: 100dvh; }
 /* iPhone: keep the app below the status bar / notch (the page itself runs under it, in the app's colour) */
