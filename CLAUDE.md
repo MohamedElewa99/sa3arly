@@ -28,7 +28,17 @@ Used-car pricing PWA + website for Egyptian car traders. Live: https://sa3arly-6
 cd web && npm run design && npx vite build      # design -> App.jsx, then bundle
 python3 -m pytest -q tests                       # DB tests need TEST_DATABASE_URL (local Postgres), otherwise skipped
 ```
-Local full stack used so far: a local Postgres, a fake Supabase auth server, `api` served locally with a fake Gemini, `vite preview`, Playwright (mobile viewport) with a session put in localStorage (`sb-…-auth-token`) and `sa3.tour=1`.
+### Local test stack (`tools/dev/`)
+Made-up data only (no real ads, people, emails or numbers). Needs Docker Desktop running and Python deps from `requirements.txt`.
+```
+python tools/dev/run.py            # Postgres in Docker + fake Supabase Auth + fake Gemini + real /api + vite → http://localhost:5173
+python tools/dev/run.py --seed     # same, with a fresh copy of the sample data
+python tools/dev/run.py --stop     # stop the database container
+python tools/dev/shots.py OUT_DIR  # phone screenshots (390×844, dark) signed in as the owner; --staff, --light. Needs Playwright + Chromium
+```
+- `dev_env.py`: ports, the two test accounts (owner + team member, `@sa3arly.test`) and their password.
+- `seed.py`: production schema + `migrate`/`lockdown`/`roles` (same as the owner's job, RLS on, `sa3_api` role), used ads (2 deals), zero prices of all 4 kinds (BYD: Atto 3 now, F3 old, Song Plus 0 km ads, Seal estimate), the owner's 4 cars (available/reserved/sold) with drawn photos and a team member.
+- `fake_auth.py` (port 54321): the parts of `/auth/v1` supabase-js and `user_info()` use. `fake_gemini.py` (54322): fixed replies per prompt; `vision.py` reads `GEMINI_BASE_URL`.
 
 ## Database changes (deploy order)
 1. Put the DDL in the module's MIGRATION + grants in `secure.py`.

@@ -74,7 +74,7 @@ def _post(url: str, body: dict, headers: dict, timeout: int = 14) -> dict:
 # tried in order until one answers; when all are retired the API's own model list is asked for the newest Flash
 GEMINI_MODELS = ("gemini-3.6-flash", "gemini-3.8-flash", "gemini-flash-latest")   # 3.6 answers in ~1.5s; 3.8 is often busy on the free tier
 _good: list = []          # the model that answered last: tried first next time
-_BASE = "https://generativelanguage.googleapis.com/v1beta"
+_BASE = os.environ.get("GEMINI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta").rstrip("/")   # local tests: tools/dev
 _found: list = []
 _trace: list = []         # [model, with thinking setting, seconds, result] of the last calls, for ?check=1
 
