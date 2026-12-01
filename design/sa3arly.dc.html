@@ -409,7 +409,7 @@ input[type=checkbox]:checked{transform:scale(1.12)}
           </div>
         </sc-for>
         <label style="grid-column: span 2; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: {{ t.mute }}">العداد (كم)
-          <input name="km" autocomplete="off" inputmode="numeric" aria-invalid="{{ kmErr }}" aria-describedby="kmErr" value="{{ kmInput }}" placeholder="مثلاً 85,000" onChange="{{ onKm }}" style="height: 46px; background: {{ t.bg }}; color: {{ t.ink }}; border: none; border-bottom: 1px solid {{ kmBorder }}; font-family: 'Alexandria', sans-serif; font-size: 22px; font-weight: 300; padding: 0; direction: ltr; text-align: right">
+          <input name="km" autocomplete="off" inputmode="numeric" aria-invalid="{{ kmErr }}" aria-describedby="kmErr" value="{{ kmInput }}" onChange="{{ onKm }}" style="height: 46px; background: {{ t.bg }}; color: {{ t.ink }}; border: none; border-bottom: 1px solid {{ kmBorder }}; font-family: 'Alexandria', sans-serif; font-size: 22px; font-weight: 300; padding: 0; direction: ltr; text-align: right">
           <sc-if value="{{ kmErr }}" hint-placeholder-val="{{ false }}"><span id="kmErr" role="alert" style="font-size: 12px; color: {{ t.warn }}">اكتب العداد بالكيلومتر، مثلاً 85,000. من غيره السعر مش هيبقى دقيق.</span></sc-if>
         </label>
       </div>

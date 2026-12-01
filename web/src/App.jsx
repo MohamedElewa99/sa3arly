@@ -2693,7 +2693,7 @@ class Component extends React.Component {
 </div>
 </React.Fragment>))}
 <label style={css(`grid-column: span 2; display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: ${v.t.mute}`)}>العداد (كم)
-          <input name="km" autoComplete="off" inputMode="numeric" aria-invalid={v.kmErr} aria-describedby="kmErr" value={v.kmInput} placeholder="مثلاً 85,000" onChange={v.onKm} style={css(`height: 46px; background: ${v.t.bg}; color: ${v.t.ink}; border: none; border-bottom: 1px solid ${v.kmBorder}; font-family: 'Alexandria', sans-serif; font-size: 22px; font-weight: 300; padding: 0; direction: ltr; text-align: right`)} />
+          <input name="km" autoComplete="off" inputMode="numeric" aria-invalid={v.kmErr} aria-describedby="kmErr" value={v.kmInput} onChange={v.onKm} style={css(`height: 46px; background: ${v.t.bg}; color: ${v.t.ink}; border: none; border-bottom: 1px solid ${v.kmBorder}; font-family: 'Alexandria', sans-serif; font-size: 22px; font-weight: 300; padding: 0; direction: ltr; text-align: right`)} />
 {(v.kmErr) && (<><span id="kmErr" role="alert" style={css(`font-size: 12px; color: ${v.t.warn}`)}>اكتب العداد بالكيلومتر، مثلاً 85,000. من غيره السعر مش هيبقى دقيق.</span></>)}
 </label>
 </div>
