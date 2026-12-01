@@ -2034,7 +2034,7 @@ class Component extends React.Component {
       }).concat(zpExtra.map(function (x) {
         var y = x.i.years[x.i.years.length - 1];
         return { title: x.md + ' ' + y, logo: '', hasLogo: false, sub: 'مستوردة، مش عند الوكيل · ' + x.i.n + ' إعلان في السوق', right: 'سعّرها', rightSub: 'من السوق', rsColor: t.mute,
-          go: function () { self.setState({ zp: null, zpq: '' }); self.setCar({ make: x.mk, model: x.md, year: y, trim: x.i.trims[0] }, 0);   // zero km: it's a new car } };
+          go: function () { self.setState({ zp: null, zpq: '' }); self.setCar({ make: x.mk, model: x.md, year: y, trim: x.i.trims[0] }, 0); } };
       })),
       zdYear: zpTrim ? zpTrim.year : '', zdPrice: zpTrim ? fmt(zpTrim.price) : '',
       zdHasChange: !!(zpTrim && zpTrim.change), zdChange: zpTrim && zpTrim.change ? chg(zpTrim.change) + ' عن السعر اللي قبله (' + fmt(zpTrim.prev) + ')' : '',
