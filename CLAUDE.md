@@ -49,6 +49,9 @@ Workflows share concurrency group `scrape`: a newer dispatch cancels a pending o
 ## Features (what exists)
 Pricing by photo/plate + market range, عربياتي (stock list: status متاحة/محجوزة/اتباعت with congrats popup + daily du'a, photos, condition report from photos, cost & expenses visible to owner only, profit/loss), team members by email (see everything except purchase cost), trade-in (بدل) message, AI dealer-style ad, monthly ledger (owner only), daily reminder push, admin usage report, first-run tutorial, password sign-up (buyer/showroom + showroom name + phone).
 
+## Dubizzle
+Its pages answer a "Security check" (re-checked 1 Dec 2026): never try to get around it, not even after the owner solves it by hand. Its cars sitemap is open and allowed by robots.txt (titles only, no price/km): `py -m sa3arly dzgap` compares it with our ads per model (Arabic titles matched with the app's `var AL` names); `--links` adds one ad link per thin model, only on the owner's machine (titles are ad text). Thin models are filled with the capture button (`sa3arly/capture`, the owner browses, one click per results page).
+
 ## Still waiting on the owner
 - Rotate the Supabase DB password, then update `DATABASE_URL` in GitHub Secrets and Vercel; then run `rolecheck`.
 - Check on his phone: a real AI ad text, a trade message, push on iPhone (installed to home screen), team flow with a second account.

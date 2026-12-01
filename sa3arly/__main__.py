@@ -193,6 +193,12 @@ def main(argv=None):
     tp = sub.add_parser("trims", help="every version of every model year with its price new (YallaMotor), resumable")
     tp.add_argument("--max-pages", type=int, default=1500)
     sub.add_parser("zeroaudit", help="which models have a zero price, and which don't")
+    dz = sub.add_parser("dzgap", help="models with many ads on Dubizzle (its open sitemap) but few in our data")
+    dz.add_argument("--sitemap", help="a saved copy of the cars sitemap instead of fetching it")
+    dz.add_argument("--min-ads", type=int, default=10, help="at least this many ads on Dubizzle")
+    dz.add_argument("--max-ours", type=int, default=5, help="at most this many of our ads (last --days days)")
+    dz.add_argument("--days", type=int, default=60)
+    dz.add_argument("--links", action="store_true", help="one Dubizzle ad link per thin model (not for public logs)")
     cc = sub.add_parser("catalog", help="print what the app's pickers show for some makes")
     cc.add_argument("--makes", default="Alfa Romeo,Proton,Hyundai")
     cc.add_argument("--top", type=int, default=0, help="instead: the N models with the most ads, all makes")
@@ -305,6 +311,17 @@ def main(argv=None):
         print(f"[zeroaudit] recent models with ads but no zero price: {len(miss)}")
         for mk, mo, n, y in miss:
             print(f"[zeroaudit] missing | {mk} | {mo} | ads {n} | newest year {y}")
+        return 0
+
+    if a.cmd == "dzgap":
+        import os
+        import psycopg
+        from . import dzgap
+        xml = Path(a.sitemap).read_text(encoding="utf-8") if a.sitemap else dzgap.fetch_sitemap()
+        with psycopg.connect(os.environ["DATABASE_URL"]) as cx:
+            cat, ours = dzgap.load(cx, a.days)
+        for line in dzgap.report(dzgap.gap(cat, dzgap.ads(xml), ours, a.min_ads, a.max_ours), a.links):
+            print(line)
         return 0
 
     if a.cmd == "train":
