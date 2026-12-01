@@ -3323,14 +3323,14 @@ class Component extends React.Component {
 <section className="rise" role="dialog" aria-modal="true" aria-label={v.myO.name} onKeyDown={v.myKey} style={css(`position: absolute; left: 0; right: 0; bottom: 0; max-height: 90%; overflow-y: auto; overscroll-behavior: contain; background: ${v.t.bg}; border-radius: 22px 22px 0 0; padding: 10px 20px 22px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px`)}>
 <span aria-hidden="true" style={css(`align-self: center; width: 40px; height: 4px; border-radius: 2px; background: ${v.t.line2}`)}></span>
 {(v.myO.hasPhotos) && (<>
-<div style={css("display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 20px")}>
+<div style={css("flex: none; display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 0 20px")}>
 {(v.myO.photos || []).map((mp, i34) => (<React.Fragment key={i34}>
 <img src={mp.src} alt={mp.alt} style={css(`flex: none; width: 78%; max-width: 420px; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 14px; scroll-snap-align: center; background: ${v.t.soft}`)} />
 </React.Fragment>))}
 </div>
 </>)}
 {(v.myO.loading) && (<>
-<div aria-hidden="true" style={css(`height: 120px; border-radius: 14px; background: ${v.t.soft}`)}></div>
+<div aria-hidden="true" style={css(`flex: none; height: 120px; border-radius: 14px; background: ${v.t.soft}`)}></div>
 </>)}
 <div style={css("display: flex; flex-direction: column; gap: 2px")}>
 <h2 style={css("margin: 0; font-size: 20px; font-weight: 600")}>{v.myO.name}</h2>
