@@ -31,6 +31,6 @@ def env() -> dict:
         "SUPABASE_URL": f"http://localhost:{AUTH_PORT}",
         "SUPABASE_ANON_KEY": ANON_KEY,
         "GEMINI_API_KEY": GEMINI_KEY,
-        "GEMINI_BASE_URL": f"http://localhost:{GEMINI_PORT}/v1beta",
+        "GEMINI_BASE_URL": f"http://127.0.0.1:{GEMINI_PORT}/v1beta",   # not "localhost": on Windows it tries IPv6 first, +2 s a call
         "PYTHONUTF8": "1",
     }

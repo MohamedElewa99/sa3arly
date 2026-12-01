@@ -24,6 +24,16 @@ def allowed(uid: str) -> bool:
     return True
 
 
+def refund(uid: str) -> None:
+    """Google was busy: that try doesn't count against the hour, so the app can keep trying."""
+    try:
+        with connect() as cx:
+            cx.execute("""delete from vision_uses where ctid = (select ctid from vision_uses where user_id = %s
+                          order by at desc limit 1)""", (uid,))
+    except Exception:
+        pass
+
+
 class handler(BaseHTTPRequestHandler):
     def do_GET(self):
         """/api/vision?check=1: is photo reading set up and working? (never shows the key)"""
@@ -69,6 +79,9 @@ class handler(BaseHTTPRequestHandler):
             if kind == "ad":
                 return send(self, 200, vision.ad(body["car"], jpegs[:6]))
             send(self, 200, vision.car(jpeg, makes))
+        except vision.VisionBusy:
+            refund(uid)
+            send(self, 503, {"error": "busy", "retry": 15})     # the app tries again by itself
         except vision.VisionError as e:
             send(self, 502, {"error": str(e)})
         except Exception as e:

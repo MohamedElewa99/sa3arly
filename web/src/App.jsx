@@ -383,8 +383,10 @@ class Component extends React.Component {
     this._insT = setTimeout(function () { self.inspectPics(); }, 900);
   }
   // one look at all the photos: which car, the km on the odometer, and a condition report with the visible defects
-  inspectPics() {
+  // Google's free AI is often busy: then it keeps trying by itself (tries = how many busy answers so far) while the user goes on by hand
+  inspectPics(tries) {
     var self = this, look = Component.inspectPhotos, urls = this.state.extras || [];
+    clearTimeout(this._insRetry);
     if (!urls.length) return;
     if (!look) return this.setState({ vis: { busy: false, note: 'فحص الصور مش متفعل على السيرفر لسه. الصور معاك، واختار العربية بإيدك تحت.' } });
     var A = Component.auth;
@@ -394,6 +396,12 @@ class Component extends React.Component {
     }
     var fail = function (e) {
       if (run !== self._insN) return;
+      if (e && e.status === 503 && e.detail === 'busy') {
+        var n = (tries || 0) + 1, wait = [8, 15, 25, 40][n - 1] || 60;
+        self.setState({ vis: { busy: true, wait: true, note: '', n: urls.length } });
+        self._insRetry = setTimeout(function () { if (run === self._insN) self.inspectPics(n); }, wait * 1000);
+        return;
+      }
       self.setState({ vis: { busy: false, note: e && e.status === 429 ? 'فحصت صور كتير الساعة دي. كمّل بإيدك وجرّب كمان شوية.'
         : e && (e.status === 503 || e.status === 501) ? 'فحص الصور مش شغال دلوقتي. اختار العربية بإيدك تحت.'
         : e && e.status === 401 ? 'دخولك خلص. اخرج وادخل تاني وجرّب.'
@@ -402,7 +410,7 @@ class Component extends React.Component {
     var CAT = Component.remoteCat || Component.CAT;
     var fmtN = function (n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
     var run = this._insN = (this._insN || 0) + 1;
-    this.setState({ vis: { busy: true, note: '', n: urls.length } });
+    this.setState({ vis: { busy: true, wait: !!tries, note: '', n: urls.length } });
     look(urls, Object.keys(CAT)).then(function (r) {
       if (run !== self._insN) return;
       var S = self.state, patch = {}, notes = [];
@@ -2280,7 +2288,7 @@ class Component extends React.Component {
         + (aiQ.error ? ' غلطه المعتاد حوالي ' + Math.round(aiQ.error * 100) + '٪.' : ''),
       aiWarn: !live || !live.lines ? '' : (live.lines.filter(function (l) { return l.indexOf('الإعلانات القريبة') === 0 || l.indexOf('فاعتمدنا على الإعلانات') > 0; })[0] || ''),
       detectTxt: S.vis.note ? S.vis.note : S.extras.length ? 'الصور معاك في التسعيرة دي.' : 'ارفع صور العربية كلها مرة واحدة، وإحنا نعرف الموديل، نقرا العداد، ونطلّع تقرير بحالتها والعيوب اللي باينة.',
-      visCap: 'بنفحص ' + (S.vis.n > 1 ? nPics(S.vis.n) : 'الصورة') + '…',
+      visCap: S.vis.wait ? 'Google مشغول، بنحاول تاني لوحدنا…' : 'بنفحص ' + (S.vis.n > 1 ? nPics(S.vis.n) : 'الصورة') + '…',
       picsCount: S.extras.length ? nPics(S.extras.length) : 'أي عدد',
       pics: S.extras.map(function (u, i) { return { src: u, alt: 'صورة ' + (i + 1), rm: 'امسح صورة ' + (i + 1), remove: function () { var a = self.state.extras.slice(); a.splice(i, 1); self.setState({ extras: a }); } }; }),
       hasRep: !!(S.ai && S.ai.score != null),

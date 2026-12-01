@@ -54,6 +54,10 @@ class VisionError(RuntimeError):
     """What the vision API answered, short enough to show (never contains the key)."""
 
 
+class VisionBusy(VisionError):
+    """Every model was busy or over its free quota (Google's "high demand"): worth trying again a bit later."""
+
+
 def _post(url: str, body: dict, headers: dict, timeout: int = 14) -> dict:
     req = urllib.request.Request(url, data=json.dumps(body).encode(), headers={"Content-Type": "application/json", **headers})
     try:
@@ -80,7 +84,8 @@ _trace: list = []         # [model, with thinking setting, seconds, result] of t
 
 
 def _discover() -> list:
-    """Flash models this key can call, newest first (cached for the life of the function instance)."""
+    """Flash models this key can call, newest first, then the Flash-Lite ones (lighter, often free when Flash is
+    busy). Cached for the life of the function instance."""
     if _found:
         return _found
     req = urllib.request.Request(_BASE + "/models?pageSize=200", headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"].strip()})
@@ -92,10 +97,10 @@ def _discover() -> list:
     out = []
     for m in models:
         name = (m.get("name") or "").split("/")[-1]
-        v = re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash", name)
+        v = re.fullmatch(r"gemini-(\d+(?:\.\d+)?)-flash(-lite)?", name)
         if v and "generateContent" in (m.get("supportedGenerationMethods") or []):
-            out.append((float(v.group(1)), name))
-    _found.extend(n for _, n in sorted(out, reverse=True))
+            out.append((bool(v.group(2)), -float(v.group(1)), name))
+    _found.extend(n for *_, n in sorted(out))
     return _found
 
 
@@ -108,33 +113,46 @@ def _thinking(model: str) -> dict | None:
     return None
 
 
+BUDGET = 45              # seconds for one request across all models: Vercel stops the function at 60
+_BUSY = re.compile(r"HTTP (429|500|502|503|504)|network: |high demand|overloaded|quota|exhausted", re.I)
+
+
 def _gemini(parts: list, json_out: bool = True, timeout: int = 12) -> dict:
     key = {"x-goog-api-key": os.environ["GEMINI_API_KEY"].strip()}
-    models = [os.environ["GEMINI_MODEL"]] if os.environ.get("GEMINI_MODEL") else []
-    models += [m for m in _good + list(GEMINI_MODELS) if m not in models]
-    last, t0, i = None, time.time(), 0
-    while i < len(models) and i < 5 and time.time() - t0 < max(40, timeout + 8):
+    first = [os.environ["GEMINI_MODEL"]] if os.environ.get("GEMINI_MODEL") else []
+    models = list(dict.fromkeys(first + _good + list(GEMINI_MODELS)))     # each model once per request
+    last, busy, t0, i = None, True, time.time(), 0
+    deadline = t0 + max(BUDGET, timeout + 8)
+    while i < len(models) and i < 10:
         model = models[i]
         i += 1
         cfg = {"responseMimeType": "application/json"} if json_out else {}
         think = _thinking(model)
         for cfg_try in ([dict(cfg, thinkingConfig=think), cfg] if think else [cfg]):
+            left = deadline - time.time()
+            if left < 3:
+                break
             t1 = time.time()
             try:
                 r = _post(f"{_BASE}/models/{model}:generateContent",
-                          {"contents": [{"parts": parts}], "generationConfig": cfg_try}, key, timeout=timeout)
+                          {"contents": [{"parts": parts}], "generationConfig": cfg_try}, key, timeout=min(timeout, int(left)))
                 _trace.append([model, "thinkingConfig" in cfg_try, round(time.time() - t1, 1), "ok"])
                 _good[:] = [model]
                 return r
             except VisionError as e:
                 _trace.append([model, "thinkingConfig" in cfg_try, round(time.time() - t1, 1), str(e)[:80]])
                 last = VisionError(f"{model}: {e}")
-                if re.match(r"HTTP (401|403|429)", str(e)) or "API key" in str(e):
-                    raise last from None       # a bad key or a used-up quota won't get better with another model
+                if re.match(r"HTTP (401|403)", str(e)) or "API key" in str(e):
+                    raise last from None       # a bad key won't get better with another model
+                busy = busy and bool(_BUSY.search(str(e)))
                 if not str(e).startswith("HTTP 400"):
                     break                      # only a 400 is worth retrying without the thinking setting
+        if deadline - time.time() < 3:
+            break
         if i == len(models):
             models += [m for m in _discover() if m not in models]
+    if last and busy:
+        raise VisionBusy(str(last)) from None
     raise last or VisionError("no model")
 
 

@@ -1,5 +1,7 @@
 """Fake Gemini for local testing: answers generateContent with fixed replies, picked by what the prompt asks for
 (car from a photo, odometer, photo inspection report, dealer ad, trade-in message). No photo is looked at.
+To test what the app does when Google is overloaded: POST /busy {"n": 12} makes the next 12 model calls answer
+503 "high demand", like the free tier does at busy times.
     python tools/dev/fake_gemini.py"""
 import json
 import sys
@@ -30,6 +32,9 @@ TRADE = {"text": "أهلاً يا باشا\nعندي كورولا 2021 ماشي�
                  "الفرق 320,000 جنيه تدفعهم إنت، عشان الموديل أحدث والعداد أقل والحالة أنضف.\nلو مناسبك تعالى عاين العربية."}
 
 
+BUSY = {"n": 0}
+
+
 def reply(prompt: str):
     # matched on each prompt's opening words: the inspection prompt also mentions the odometer
     p = prompt.lower()
@@ -55,10 +60,19 @@ class Gemini(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if urlparse(self.path).path.endswith("/models"):
-            return self._send(200, {"models": [{"name": "models/gemini-3.6-flash", "supportedGenerationMethods": ["generateContent"]}]})
+            return self._send(200, {"models": [{"name": f"models/{m}", "supportedGenerationMethods": ["generateContent"]}
+                                               for m in ("gemini-3.6-flash", "gemini-3.6-flash-lite")]})
         self._send(404, {"error": {"message": "not here"}})
 
     def do_POST(self):
+        if urlparse(self.path).path == "/busy":
+            n = int(self.headers.get("Content-Length") or 0)
+            BUSY["n"] = int((json.loads(self.rfile.read(n) or b"{}") or {}).get("n", 0))
+            return self._send(200, BUSY)
+        if BUSY["n"] > 0 and urlparse(self.path).path.endswith(":generateContent"):
+            BUSY["n"] -= 1
+            self.rfile.read(int(self.headers.get("Content-Length") or 0))
+            return self._send(503, {"error": {"code": 503, "message": "This model is currently experiencing high demand."}})
         if not urlparse(self.path).path.endswith(":generateContent"):
             return self._send(404, {"error": {"message": "not here"}})
         n = int(self.headers.get("Content-Length") or 0)

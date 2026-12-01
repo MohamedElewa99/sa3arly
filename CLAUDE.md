@@ -38,7 +38,8 @@ python tools/dev/shots.py OUT_DIR  # phone screenshots (390×844, dark) signed i
 ```
 - `dev_env.py`: ports, the two test accounts (owner + team member, `@sa3arly.test`) and their password.
 - `seed.py`: production schema + `migrate`/`lockdown`/`roles` (same as the owner's job, RLS on, `sa3_api` role), used ads (2 deals), zero prices of all 4 kinds (BYD: Atto 3 now, F3 old, Song Plus 0 km ads, Seal estimate), the owner's 4 cars (available/reserved/sold) with drawn photos and a team member.
-- `fake_auth.py` (port 54321): the parts of `/auth/v1` supabase-js and `user_info()` use. `fake_gemini.py` (54322): fixed replies per prompt; `vision.py` reads `GEMINI_BASE_URL`.
+- `fake_auth.py` (port 54321): the parts of `/auth/v1` supabase-js and `user_info()` use. `fake_gemini.py` (54322): fixed replies per prompt, `POST /busy {"n": 8}` answers the next 8 calls "high demand"; `vision.py` reads `GEMINI_BASE_URL`.
+- Gemini free tier is often busy: `vision.py` tries each Flash then Flash-Lite model once within 45 s and raises `VisionBusy`; `/api/vision` then answers 503 `busy` (not counted in the hourly limit) and the app retries by itself (8, 15, 25, 40 s, then every 60 s) while the user goes on by hand.
 
 ## Database changes (deploy order)
 1. Put the DDL in the module's MIGRATION + grants in `secure.py`.
