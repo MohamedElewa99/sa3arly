@@ -7,7 +7,7 @@ from tests.test_pricing import URL, db  # noqa: F401  (fixture)
 
 
 def test_migration_file_matches_code():
-    assert Path("db/migrations/003_profiles.sql").read_text() == profile.MIGRATION
+    assert Path("db/migrations/003_profiles.sql").read_text(encoding="utf-8") == profile.MIGRATION
 
 
 def test_phone_forms():
@@ -39,6 +39,6 @@ def test_put_get(db):  # noqa: F811
 
 
 def test_role():
-    assert Path("db/migrations/006_profile_role.sql").read_text() == profile.ROLE_MIGRATION
+    assert Path("db/migrations/006_profile_role.sql").read_text(encoding="utf-8") == profile.ROLE_MIGRATION
     assert profile.clean({"role": "dealer"})[0] == {"role": "dealer"}
     assert profile.clean({"role": "admin"}) == (None, "role")

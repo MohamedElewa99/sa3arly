@@ -7,7 +7,7 @@ from tests.test_pricing import URL, db  # noqa: F401  (fixture)
 
 
 def test_migration_file_matches_code():
-    assert Path("db/migrations/002_saved_quotes.sql").read_text() == saved.MIGRATION
+    assert Path("db/migrations/002_saved_quotes.sql").read_text(encoding="utf-8") == saved.MIGRATION
 
 
 def test_clean_rejects_junk():

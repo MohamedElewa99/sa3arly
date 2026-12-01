@@ -10,7 +10,7 @@ from tests.test_pricing import URL, db  # noqa: F401  (fixture)
 
 
 def test_migration_file_matches_code():
-    assert Path("db/migrations/005_phone_logins.sql").read_text() == pl.MIGRATION
+    assert Path("db/migrations/005_phone_logins.sql").read_text(encoding="utf-8") == pl.MIGRATION
 
 
 def test_phone_and_signature(monkeypatch):

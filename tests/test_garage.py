@@ -10,7 +10,7 @@ CAR = {"car": {"make": "Toyota", "model": "Corolla", "year": 2020, "trim": "Elit
 
 
 def test_migration_file_matches_code():
-    assert Path("db/migrations/004_my_cars.sql").read_text() == garage.MIGRATION
+    assert Path("db/migrations/004_my_cars.sql").read_text(encoding="utf-8") == garage.MIGRATION
 
 
 def test_clean():

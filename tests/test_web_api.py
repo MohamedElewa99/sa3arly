@@ -123,7 +123,7 @@ def test_lockdown_leaves_no_open_table(db):
     db.execute("create table if not exists zz_open (id int)")
     assert secure.lockdown(db) == 0
     assert db.execute("select rowsecurity from pg_tables where tablename = 'zz_open'").fetchone()[0] is True
-    assert (Path(__file__).parent.parent / "db/migrations/007_lockdown.sql").read_text() == secure.LOCKDOWN
+    assert (Path(__file__).parent.parent / "db/migrations/007_lockdown.sql").read_text(encoding="utf-8") == secure.LOCKDOWN
     db.execute("drop table zz_open")
 
 
@@ -142,7 +142,7 @@ def test_roles_get_only_what_they_need(db):
     for r in ("sa3_api", "sa3_scraper"):
         assert not db.execute("select has_schema_privilege(%s, 'public', 'create')", (r,)).fetchone()[0]
         assert not db.execute("select rolcanlogin or rolsuper or rolbypassrls or rolcreaterole from pg_roles where rolname = %s", (r,)).fetchone()[0]
-    assert (Path(__file__).parent.parent / "db/migrations/008_roles.sql").read_text() == secure.ROLES
+    assert (Path(__file__).parent.parent / "db/migrations/008_roles.sql").read_text(encoding="utf-8") == secure.ROLES
 
 
 def test_site_connection_runs_as_sa3_api(db, monkeypatch):
