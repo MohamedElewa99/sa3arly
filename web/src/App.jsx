@@ -435,10 +435,10 @@ class Component extends React.Component {
           if (r.years) pk.year = true;
           if (tr.item && tr.score >= 0.8) pk.trim = true;
           patch.car = c; patch.picked = pk; patch.body = inf.body; patch.bodyAuto = true;
-          notes.push('العربية: ' + mk.item + ' ' + md.item + (r.years ? ' (' + r.years[0] + '–' + r.years[1] + ')' : '') + (tr.item && tr.score >= 0.8 ? '، فئة ' + tr.item : '') + '. اتأكد من السنة والفئة تحت.');
+          notes.push((r.years ? 'شكلها موديل ' + r.years[0] + '–' + r.years[1] + '. ' : '') + 'اتأكد من السنة' + (tr.item && tr.score >= 0.8 ? '' : ' والفئة') + ' تحت.');
         }
       }
-      if (r.km != null && (!S.kmSet || S.vis.kmByAi)) { patch.km = r.km; patch.kmSet = true; notes.push('العداد: ' + fmtN(r.km) + ' كم.'); }
+      if (r.km != null && (!S.kmSet || S.vis.kmByAi)) { patch.km = r.km; patch.kmSet = true; }
       // the report: defects the user already answered keep their answer
       var old = {};
       ((S.ai && S.ai.defs) || []).forEach(function (d) { if (d.ok != null) old[d.what] = d.ok; });
@@ -1621,7 +1621,7 @@ class Component extends React.Component {
       carNextLabel: !S.carSet ? 'اختار العربية الأول' : !S.kmSet ? 'اكتب العداد' : 'التالي: الدهان',
       carNextOp: S.carSet && S.kmSet ? 1 : 0.55,
       goMech: function () { self.go('mech', 'f'); }, goResult: function () { self.go(S.mine ? 'mysave' : 'result', 'f'); },
-      mechCostNote: 'الأسعار متظبطة على ' + (S.car.make || 'العربية') + (costF >= 1.6 ? ' (قطع غيارها غالية)' : costF <= 0.9 ? ' (قطع غيارها رخيصة)' : '') + '.',
+      mechCostNote: costF >= 1.6 || costF <= 0.9 ? 'قطع غيار ' + (S.car.make || 'العربية') + (costF >= 1.6 ? ' غالية' : ' رخيصة') + '، والأسعار محسوبة على كده.' : '',
       mechNextLabel: S.mine ? 'التالي: السعر والحالة' : 'احسب السعر',
       goCompare: function () { self.go('compare', 'f'); }, goHomeBack: function () { self.go('home', 'b'); },
       back: function () { self.go(idx > 0 ? order[idx - 1] : (S.mine ? 'garage' : 'home'), 'b'); },
@@ -1641,12 +1641,14 @@ class Component extends React.Component {
       kmErr: S.kmSet && S.km <= 0, kmBorder: S.kmSet && S.km <= 0 ? t.warn : t.edge,
       agencyKm: agencyEff, agencyMax: Math.max(10000, Math.floor(kmNow / 10000) * 10000), agencyTxt: !S.kmSet ? '—' : agencyEff ? fmt(agencyEff) + ' كم' : 'مفيش',
       agencyOff: S.kmSet ? undefined : true, agencyOp: S.kmSet ? 1 : 0.45,
-      agencyHint: !S.kmSet ? 'اكتب العداد الأول، وبعدين حدد صيانات التوكيل.' : 'الصيانة كل 10,000 كم. يعني ' + Math.floor(agencyEff / 10000) + ' صيانة من ' + Math.floor(kmNow / 10000) + ' اتعملوا في التوكيل.',
+      agencyHint: !S.kmSet ? 'اكتب العداد الأول، وبعدين حدد صيانات التوكيل.' : '',
+      hasAgencyHint: !S.kmSet,
       onAgency: function (e) { self.setState({ agencyKm: parseInt(e.target.value, 10) || 0 }); },
       agencyCount: Math.floor(agencyEff / 10000), serviceCount: services,
       faces: faces, pnFill: pnFill, pnTap: pnTap, glass: glass, wheels: wheels, extras: extras,
       nF: counts[0], nP: counts[1], nR: counts[2],
-      paintLine: S.last ? S.last : (counts[1] || counts[2] ? counts[0] + ' فابريكا، ' + counts[1] + ' رش، ' + counts[2] + ' متغير' : 'كلها فابريكا. دوس على أي جزء.'),
+      paintDirty: !!(counts[1] || counts[2]),
+      paintLine: S.last ? S.last : (counts[1] || counts[2] ? counts[0] + ' فابريكا، ' + counts[1] + ' رش، ' + counts[2] + ' متغير' : 'كلها فابريكا'),
       lastTxt: S.last,
       resetPaint: function () { self.setState({ paint: {}, last: 'كل الأجزاء فابريكا' }); if (self._paint) self._paint.update({}); },
       bodyName: { sedan: 'سيدان', hatch: 'هاتشباك', crossover: 'كروس أوفر', suv: 'SUV', pickup: 'بيك أب', van: 'فان' }[S.body],
@@ -2280,14 +2282,14 @@ class Component extends React.Component {
       },
       waHref: 'https://wa.me/?text=' + encodeURIComponent('تسعير سعرلي: ' + carName + '، ' + fmt(S.km) + ' كم\nالسعر العادل: ' + fmt(finalLo) + ' – ' + fmt(finalHi) + ' جنيه' + (S.hideBuy || !isDealer ? '' : '\nأقصى سعر شرا: ' + fmt(r5((finalLo + finalHi) / 2 - S.margin))) + ((P.showroom || P.name) ? '\n— ' + (P.showroom || P.name) + (P.phone ? '، ' + P.phone : '') : '') + '\n' + siteUrl),
       carName: carName, carShort: carShort, nComps: nComps, compsBtn: 'شوف الـ ' + nComps + ' عربية',
-      confTxt: nComps === 0 ? 'ثقة ' + conf + '. مفيش إعلانات قريبة للعربية دي دلوقتي.' : 'ثقة ' + conf + '. قارنّا بـ ' + nComps + ' عربية من نفس الفئة وعدادها قريب، آخر 60 يوم.' + (known ? ' وشلنا الإعلانات اللي أسعارها شاذة.' : ' الموديل ده مش عندنا كفاية، فالرينج أعرض.'),
+      confTxt: nComps === 0 ? 'ثقة ' + conf + '. مفيش إعلانات قريبة للعربية دي دلوقتي.' : 'ثقة ' + conf + '، من ' + nComps + ' عربية شبهها في آخر 60 يوم.' + (known ? '' : ' الموديل ده مش عندنا كفاية، فالرينج أعرض.'),
       axisLo: fmt(lo), axisHi: fmt(hi),
       hasAi: !!aiQ, aiMid: aiQ ? fmt(aiQ.mid) : '',
       aiSub: !aiQ ? '' : 'اتعلّم من ' + fmt(aiQ.n_train || 0) + ' إعلان إزاي السعر بيتغيّر مع الموديل والسنة والعداد والفئة. '
         + (aiQ.weight >= 1 && !nComps ? 'مفيش إعلانات قريبة كفاية، فده تقدير تقريبي منه، والرينج واسع على قد غلطه.' : aiQ.weight === 0 ? 'للموديل ده لسه مش أدق من الإعلانات القريبة، فبيراجع السعر بس ومش داخل فيه.' : 'وزنه في السعر ' + Math.round(aiQ.weight * 100) + '٪، والباقي من العربيات اللي شبهها.')
         + (aiQ.error ? ' غلطه المعتاد حوالي ' + Math.round(aiQ.error * 100) + '٪.' : ''),
       aiWarn: !live || !live.lines ? '' : (live.lines.filter(function (l) { return l.indexOf('الإعلانات القريبة') === 0 || l.indexOf('فاعتمدنا على الإعلانات') > 0; })[0] || ''),
-      detectTxt: S.vis.note ? S.vis.note : S.extras.length ? 'الصور معاك في التسعيرة دي.' : 'ارفع صور العربية كلها مرة واحدة، وإحنا نعرف الموديل، نقرا العداد، ونطلّع تقرير بحالتها والعيوب اللي باينة.',
+      detectTxt: S.vis.note ? S.vis.note : S.extras.length ? '' : 'ارفع صورها، وإحنا نعرف الموديل ونقرا العداد ونطلّع تقرير بحالتها.',
       visCap: S.vis.wait ? 'Google مشغول، بنحاول تاني لوحدنا…' : 'بنفحص ' + (S.vis.n > 1 ? nPics(S.vis.n) : 'الصورة') + '…',
       picsCount: S.extras.length ? nPics(S.extras.length) : 'أي عدد',
       pics: S.extras.map(function (u, i) { return { src: u, alt: 'صورة ' + (i + 1), rm: 'امسح صورة ' + (i + 1), remove: function () { var a = self.state.extras.slice(); a.splice(i, 1); self.setState({ extras: a }); } }; }),
@@ -2311,7 +2313,7 @@ class Component extends React.Component {
               fg: v ? tone(v.score) : t.mute, hasNote: !!(v && v.note) || !v, note: v ? v.note : 'مش باين في الصور' };
           }),
           summary: ai.summary, hasDefs: ai.defs.length > 0,
-          defsTitle: open ? 'اللي لقيناه في الصور. اللي توافق عليه بس يتخصم من السعر.' : 'اللي لقيناه في الصور.',
+          defsTitle: open ? 'اللي توافق عليه بس يتخصم من السعر.' : '', hasDefsTitle: !!open,
           defs: ai.defs.map(function (d, i) {
             var sv = SEV[d.sev] || SEV.light, amt = r1(mid * sv[0] / 100);
             return { what: d.what, pic: d.pic, hasPic: !!d.pic, op: d.ok === false ? 0.42 : 1,
@@ -2379,7 +2381,7 @@ class Component extends React.Component {
       foldShow: ['how', 'hist', 'issues', 'ex'].reduce(function (o, k) { o[k] = !!S.folds[k]; return o; }, {}),
       foldRot: ['how', 'hist', 'issues', 'ex'].reduce(function (o, k) { o[k] = S.folds[k] ? 180 : 0; return o; }, {}),
       exCount: (function () { var n = Object.keys(S.ex || {}).filter(function (k) { return S.ex[k]; }).length + (S.exOther ? 1 : 0); return n ? '(' + n + ')' : 'شاسيه، عمود، دواخل…'; })(),
-      visBusy: !!S.vis.busy, visIdle: !S.vis.busy,
+      visBusy: !!S.vis.busy, visIdle: !S.vis.busy, hasDetect: !S.vis.busy && !!(S.vis.note || !S.extras.length),
       quoteLoading: quoteWait, quoteReady: !quoteWait,
       paintLoading: !S.paintReady, paintOp: S.paintReady ? 1 : 0,
       wmKey: 'w' + S.wm, penKey: 'p' + S.wm,
@@ -2643,7 +2645,7 @@ class Component extends React.Component {
 </React.Fragment>))}
 </div>
 {(v.visBusy) && (<><div style={css(`padding: 6px 0; display: flex; justify-content: center; color: ${v.t.mute}`)}><div className="ld" role="status"><svg width="132" height="40" viewBox="0 0 132 40" aria-hidden="true"><path className="wind" d="M112 13h18" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"></path><path className="wind b" d="M116 19h14" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"></path><path className="wind c" d="M110 25h18" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round"></path><g className="body"><path d="M8 28V23Q10 19 18 18L32 16L44 9Q54 5.5 70 6.5Q82 7.5 90 15L104 17Q110 18 111 22V28" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinejoin="round"></path><path d="M8 28H17M37 28H82M102 28H111" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round"></path><path d="M47 15L52 10Q58 8 66 8.5V15ZM70 15V8.7Q79 9.5 84 15Z" fill="currentColor" opacity=".25"></path><circle className="lamp" cx="10.5" cy="21.5" r="1.8" fill={v.t.ac}></circle></g><g className="wh"><circle cx="27" cy="28" r="6.5" stroke="currentColor" strokeWidth="1.6" fill="none"></circle><path d="M27 22.5v11M21.5 28h11" stroke="currentColor" strokeWidth="1"></path></g><g className="wh"><circle cx="92" cy="28" r="6.5" stroke="currentColor" strokeWidth="1.6" fill="none"></circle><path d="M92 22.5v11M86.5 28h11" stroke="currentColor" strokeWidth="1"></path></g><path className="road" d="M0 37.5H132" stroke={v.t.ac} strokeWidth="1.4" strokeLinecap="round"></path></svg><span className="cap">{v.visCap}</span></div></div></>)}
-{(v.visIdle) && (<><p style={css(`margin: 0; font-size: 12px; color: ${v.t.mute}; line-height: 1.7`)}>{v.detectTxt}</p></>)}
+{(v.hasDetect) && (<><p style={css(`margin: 0; font-size: 12px; color: ${v.t.mute}; line-height: 1.7`)}>{v.detectTxt}</p></>)}
 {(v.hasRep) && (<>
 <section className="fu" aria-label="تقرير حالة العربية من الصور" style={css(`border: 1px solid ${v.t.line2}; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px`)}>
 <button className="press" onClick={v.rep.toggle} aria-expanded={v.rep.expanded} style={css(`width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; border: none; background: none; color: ${v.t.ink}; text-align: right`)}>
@@ -2673,7 +2675,7 @@ class Component extends React.Component {
 <p style={css("margin: 0; font-size: 14px; line-height: 1.8")}>{v.rep.summary}</p>
 {(v.rep.hasDefs) && (<>
 <div style={css("display: flex; flex-direction: column; gap: 4px")}>
-<span style={css(`font-size: 12px; color: ${v.t.mute}; line-height: 1.6`)}>{v.rep.defsTitle}</span>
+{(v.rep.hasDefsTitle) && (<><span style={css(`font-size: 12px; color: ${v.t.mute}; line-height: 1.6`)}>{v.rep.defsTitle}</span></>)}
 <ul style={css("list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column")}>
 {(v.rep.defs || []).map((df, i9) => (<React.Fragment key={i9}>
 <li style={css(`display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid ${v.t.line}; opacity: ${df.op}; transition: opacity .25s ease`)}>
@@ -2723,7 +2725,7 @@ class Component extends React.Component {
 <span style={css("font-size: 17px; font-weight: 500; direction: ltr")}>{v.agencyTxt}</span>
 </label>
 <input id="agency" type="range" min="0" max={v.agencyMax} step="10000" value={v.agencyKm} onChange={v.onAgency} disabled={v.agencyOff} style={css(`width: 100%; height: 30px; accent-color: ${v.t.ink}; direction: ltr; opacity: ${v.agencyOp}; transition: opacity .3s ease`)} />
-<span style={css(`font-size: 12px; color: ${v.t.mute}; line-height: 1.6`)}>{v.agencyHint}</span>
+{(v.hasAgencyHint) && (<><span style={css(`font-size: 12px; color: ${v.t.mute}; line-height: 1.6`)}>{v.agencyHint}</span></>)}
 </div>
 </main>
 <footer style={css("flex: none; padding: 12px 20px 26px")}>
@@ -2736,8 +2738,9 @@ class Component extends React.Component {
 <main style={css("flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 8px; display: flex; flex-direction: column; gap: 10px")}>
 <div style={css("display: flex; align-items: flex-start; justify-content: space-between; gap: 14px")}>
 <h1 className="vh">الدهان</h1>
-<p style={css(`flex: 1; min-width: 0; margin: 0; font-size: 13px; color: ${v.t.mute}; line-height: 1.6`)}>دوس على أي جزء في الرسمة: مرة يبقى رش، ومرتين يبقى متغير، والتالتة يرجع فابريكا.</p>
-<button className="press" onClick={v.resetPaint} style={css(`flex: none; min-height: 30px; background: none; border: none; color: ${v.t.mute}; font-size: 13px; padding: 0`)}>كله فابريكا</button>
+<p style={css(`flex: 1; min-width: 0; margin: 0; font-size: 13px; color: ${v.t.mute}; line-height: 1.6`)}>دوسة رش، دوستين متغير، والتالتة ترجع فابريكا.</p>
+{(v.paintDirty) && (<>
+<button className="press" onClick={v.resetPaint} style={css(`flex: none; min-height: 30px; background: none; border: none; color: ${v.t.mute}; font-size: 13px; padding: 0`)}>كله فابريكا</button></>)}
 </div>
 <svg viewBox="0 0 372 250" role="group" aria-label="رسمة العربية: دوس على أي جزء" style={css("width: 100%; max-width: 560px; height: auto; display: block; align-self: center; -webkit-tap-highlight-color: transparent")}><g stroke={v.t.edge} strokeWidth="1.1" strokeLinejoin="round"><g transform="translate(0,62)"><path className="pn" d="M34,0 L30,-13 Q30,-22 34,-25 Q76,-31 120,-34 L120,0 L112,0 A24,24 0 0 0 64,0 Z" fill={v.pnFill.fenderFR} onClick={v.pnTap.fenderFR}><title>رفرف قدام يمين</title></path><path className="pn" d="M120,0 L120,-34 L148,-55 Q151,-57 156,-57 L185,-57.5 L185,0 Z" fill={v.pnFill.doorFR} onClick={v.pnTap.doorFR}><title>باب قدام يمين</title></path><path className="pn" d="M185,0 L185,-57.5 L212,-58 Q218,-58 223,-55 L240,-46 L240,0 Z" fill={v.pnFill.doorRR} onClick={v.pnTap.doorRR}><title>باب ورا يمين</title></path><path className="pn" d="M240,0 L240,-46 L260,-37 Q292,-34 322,-33 Q330,-31 330,-22 L329,-5 Q328,0 322,0 L292,0 A24,24 0 0 0 244,0 Z" fill={v.pnFill.fenderRR} onClick={v.pnTap.fenderRR}><title>رفرف ورا يمين</title></path><path d="M127,-36 L150,-52.5 L181,-53 L181,-36 Z M189,-36 L189,-53 L212,-53.5 L233,-45 L235,-36 Z" fill={v.t.glass} stroke="none" pointer-events="none"></path><path d="M30,-17 L37,-18 L38,-23 L33,-24 Z" fill={v.t.ink} opacity=".85" pointer-events="none"></path><path d="M330,-20 L323,-21 L322,-28 L329,-28 Z" fill={v.t.ac} pointer-events="none"></path><path d="M150,-30 h9 M206,-30 h9" stroke={v.t.edge} strokeWidth="1.6" strokeLinecap="round" fill="none" pointer-events="none"></path><g pointer-events="none"><circle cx="88" cy="-3" r="19.5" fill={v.t.tire} stroke={v.t.edge} strokeWidth="1"></circle><circle cx="88" cy="-3" r="10.5" fill="none" stroke={v.t.rim} strokeWidth="1.6"></circle><circle cx="88" cy="-3" r="2.2" fill={v.t.rim}></circle></g><g pointer-events="none"><circle cx="268" cy="-3" r="19.5" fill={v.t.tire} stroke={v.t.edge} strokeWidth="1"></circle><circle cx="268" cy="-3" r="10.5" fill="none" stroke={v.t.rim} strokeWidth="1.6"></circle><circle cx="268" cy="-3" r="2.2" fill={v.t.rim}></circle></g></g><g transform="translate(0,188) scale(1,-1)"><path className="pn" d="M34,0 L30,-13 Q30,-22 34,-25 Q76,-31 120,-34 L120,0 L112,0 A24,24 0 0 0 64,0 Z" fill={v.pnFill.fenderFL} onClick={v.pnTap.fenderFL}><title>رفرف قدام شمال</title></path><path className="pn" d="M120,0 L120,-34 L148,-55 Q151,-57 156,-57 L185,-57.5 L185,0 Z" fill={v.pnFill.doorFL} onClick={v.pnTap.doorFL}><title>باب قدام شمال</title></path><path className="pn" d="M185,0 L185,-57.5 L212,-58 Q218,-58 223,-55 L240,-46 L240,0 Z" fill={v.pnFill.doorRL} onClick={v.pnTap.doorRL}><title>باب ورا شمال</title></path><path className="pn" d="M240,0 L240,-46 L260,-37 Q292,-34 322,-33 Q330,-31 330,-22 L329,-5 Q328,0 322,0 L292,0 A24,24 0 0 0 244,0 Z" fill={v.pnFill.fenderRL} onClick={v.pnTap.fenderRL}><title>رفرف ورا شمال</title></path><path d="M127,-36 L150,-52.5 L181,-53 L181,-36 Z M189,-36 L189,-53 L212,-53.5 L233,-45 L235,-36 Z" fill={v.t.glass} stroke="none" pointer-events="none"></path><path d="M30,-17 L37,-18 L38,-23 L33,-24 Z" fill={v.t.ink} opacity=".85" pointer-events="none"></path><path d="M330,-20 L323,-21 L322,-28 L329,-28 Z" fill={v.t.ac} pointer-events="none"></path><path d="M150,-30 h9 M206,-30 h9" stroke={v.t.edge} strokeWidth="1.6" strokeLinecap="round" fill="none" pointer-events="none"></path><g pointer-events="none"><circle cx="88" cy="-3" r="19.5" fill={v.t.tire} stroke={v.t.edge} strokeWidth="1"></circle><circle cx="88" cy="-3" r="10.5" fill="none" stroke={v.t.rim} strokeWidth="1.6"></circle><circle cx="88" cy="-3" r="2.2" fill={v.t.rim}></circle></g><g pointer-events="none"><circle cx="268" cy="-3" r="19.5" fill={v.t.tire} stroke={v.t.edge} strokeWidth="1"></circle><circle cx="268" cy="-3" r="10.5" fill="none" stroke={v.t.rim} strokeWidth="1.6"></circle><circle cx="268" cy="-3" r="2.2" fill={v.t.rim}></circle></g></g><path d="M46,86 L314,86 C330,88 334,105 334,125 C334,145 330,162 314,164 L46,164 C30,162 26,145 26,125 C26,105 30,88 46,86 Z" fill={v.t.body} pointer-events="none"></path><path className="pn" d="M46,86 C30,88 26,105 26,125 C26,145 30,162 46,164 C39,150 39,100 46,86 Z" fill={v.pnFill.bumperF} onClick={v.pnTap.bumperF}><title>إكصدام قدام</title></path><path className="pn" d="M46,86 L112,88 C117,105 117,145 112,162 L46,164 C39,150 39,100 46,86 Z" fill={v.pnFill.hood} onClick={v.pnTap.hood}><title>كبوت</title></path><path className="pn" d="M146,98 L224,98 C227,112 227,138 224,152 L146,152 C149,138 149,112 146,98 Z" fill={v.pnFill.roof} onClick={v.pnTap.roof}><title>سقف</title></path><path className="pn" d="M262,90 L314,86 C321,100 321,150 314,164 L262,160 C265,145 265,105 262,90 Z" fill={v.pnFill.trunk} onClick={v.pnTap.trunk}><title>شنطة</title></path><path className="pn" d="M314,86 C330,88 334,105 334,125 C334,145 330,162 314,164 C321,150 321,100 314,86 Z" fill={v.pnFill.bumperR} onClick={v.pnTap.bumperR}><title>إكصدام ورا</title></path><path d="M115,90 L143,98 C146,112 146,138 143,152 L115,160 C120,145 120,105 115,90 Z M227,98 L259,91 C262,105 262,145 259,159 L227,152 C230,138 230,112 227,98 Z" fill={v.t.glass} stroke="none" pointer-events="none"></path><path d="M122,86 l-5,-6 h9 l3,6 Z M122,164 l-5,6 h9 l3,-6 Z" fill={v.t.body} pointer-events="none"></path><path d="M31,97 l5,-6 M31,153 l5,6" stroke={v.t.ink} strokeWidth="3" strokeLinecap="round" pointer-events="none"></path><path d="M329,97 l-5,-6 M329,153 l-5,6" stroke={v.t.ac} strokeWidth="3" strokeLinecap="round" pointer-events="none"></path></g><g fill={v.t.mute} fontSize="10" textAnchor="middle" style={css("font-family: 'Alexandria', sans-serif")} pointer-events="none"><text x="353" y="38">يمين</text><text x="353" y="218">شمال</text><text x="353" y="129">ورا</text><text x="11" y="129">قدام</text></g></svg>
 <div style={css("display: flex; align-items: center; justify-content: space-between; gap: 10px")}>
@@ -2790,7 +2793,7 @@ class Component extends React.Component {
 <div className={v.enterCls} style={css("flex: 1; min-height: 0; display: flex; flex-direction: column")}>
 <main style={css("flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 8px; display: flex; flex-direction: column")}>
 <h1 className="vh">الميكانيكا</h1>
-<p style={css(`margin: 0 0 12px; font-size: 13px; line-height: 1.7; color: ${v.t.mute}`)}>افتح أي بند وعلّم على الحاجة اللي محتاجة تتغير بس. {v.mechCostNote}</p>
+<p style={css(`margin: 0 0 12px; font-size: 13px; line-height: 1.7; color: ${v.t.mute}`)}>علّم على اللي محتاج يتغير بس. {v.mechCostNote}</p>
 {(v.cats || []).map((c, i14) => (<React.Fragment key={i14}>
 <div style={css(`border-top: 1px solid ${v.t.line}; padding-top: 4px`)}>
 <button className="press" onClick={c.toggle} aria-expanded={c.expanded} style={css(`width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: space-between; background: none; border: none; color: ${v.t.ink}; padding: 0`)}>
@@ -2981,7 +2984,6 @@ class Component extends React.Component {
 <span className="num" style={css("font-size: 20px; font-weight: 300; direction: ltr; text-align: right")}>{v.sellTxt}</span>
 </div>
 </div>
-<p style={css(`margin: 0; font-size: 12px; color: ${v.t.mute}; line-height: 1.7`)}>البيع محسوب على نص الرينج العادل، والتصليح متخصم خلاص من فوق.</p>
 </section>
 </>)}
 <div style={css("margin-top: 30px")}>
