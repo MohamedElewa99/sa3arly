@@ -21,9 +21,7 @@ body { font-family: 'Alexandria', sans-serif; -webkit-font-smoothing: antialiase
 .desk:not(.desk-over) .app-col [data-scr] > * {
   width: 100% !important; max-width: 980px !important; margin-left: auto !important; margin-right: auto !important; box-sizing: border-box;
 }
-/* the pricing steps: one focused column, not stretched across the screen */
-.desk:not(.desk-over) .app-col [data-scr="flow"] > * { max-width: 680px !important; }
-/* and its button right under the content, not pinned to the bottom of a tall screen */
+/* the pricing steps: the button right under the content, not pinned to the bottom of a tall screen */
 .desk:not(.desk-over) .app-col [data-scr="flow"] main { flex: 0 1 auto !important; }
 /* the site nav already shows the wordmark */
 .desk .app-col [data-scr] > header > [translate="no"] { visibility: hidden; }
