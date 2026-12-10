@@ -3388,18 +3388,24 @@ class Component extends React.Component {
 <p style={css("margin: 0; font-size: 14px; line-height: 1.8; white-space: pre-wrap")}>{v.myO.notes}</p>
 </div>
 </>)}
-{(v.myO.canTrade) && (<>
-<button className="press" onClick={v.myO.startTrade} style={css(`flex: none; height: 50px; border-radius: 14px; border: none; background: ${v.t.ac}; color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px`)}>
-<svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h12l-3-3M17 13H5l3 3" stroke="currentColor" strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round"></path></svg>
-        بدل: تاجر جايب عربية
+<div style={css("display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px")}>
+<button className="press" onClick={v.myO.edit} style={css(`height: 48px; border-radius: 13px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; white-space: nowrap; border: none; background: ${v.t.ink}; color: ${v.t.bg}; font-weight: 600`)}>
+<svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h8M14 5h1M3 13h1M7 13h8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round"></path><circle cx="12.5" cy="5" r="1.8" stroke="currentColor" strokeWidth="1.4" fill="none"></circle><circle cx="5.5" cy="13" r="1.8" stroke="currentColor" strokeWidth="1.4" fill="none"></circle></svg>
+        عدّل
       </button>
-</>)}
 {(v.myO.adIdle) && (<>
-<button className="press" onClick={v.myO.writeAd} style={css(`flex: none; height: 50px; border-radius: 14px; border: 1px solid ${v.t.ink}; background: none; color: ${v.t.ink}; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px`)}>
-<svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 16l1-4L12.5 2.5l3 3L6 15z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round"></path><path d="M10.5 4.5l3 3" stroke={v.t.ac} strokeWidth="1.4"></path></svg>
-        اكتب إعلان للعربية دي
+<button className="press" onClick={v.myO.writeAd} aria-label="اكتب إعلان للعربية دي" style={css(`height: 48px; border-radius: 13px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; white-space: nowrap; border: 1px solid ${v.t.line2}; background: none; color: ${v.t.ink}; font-weight: 500`)}>
+<svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 16l1-4L12.5 2.5l3 3L6 15z" stroke="currentColor" strokeWidth="1.4" fill="none" strokeLinejoin="round"></path><path d="M10.5 4.5l3 3" stroke={v.t.ac} strokeWidth="1.4"></path></svg>
+        إعلان
       </button>
 </>)}
+{(v.myO.canTrade) && (<>
+<button className="press" onClick={v.myO.startTrade} aria-label="بدل: تاجر جايب عربية" style={css(`height: 48px; border-radius: 13px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; white-space: nowrap; border: 1px solid ${v.t.line2}; background: none; color: ${v.t.ink}; font-weight: 500`)}>
+<svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h12l-3-3M17 13H5l3 3" stroke={v.t.ac} strokeWidth="1.6" fill="none" strokeLinecap="round" strokeLinejoin="round"></path></svg>
+        بدل
+      </button>
+</>)}
+</div>
 {(v.myO.adBusy) && (<>
 <p role="status" style={css(`margin: 0; padding: 14px; border-radius: 14px; background: ${v.t.soft}; font-size: 14px; color: ${v.t.mute}; text-align: center`)}>بنكتب الإعلان من بيانات العربية وصورها…</p>
 </>)}
@@ -3414,7 +3420,6 @@ class Component extends React.Component {
 </div>
 </>)}
 {(v.myO.hasAdErr) && (<><p role="alert" style={css(`margin: 0; font-size: 13px; color: ${v.t.warn}; line-height: 1.7`)}>{v.myO.adErr}</p></>)}
-<button className="press" onClick={v.myO.edit} style={css(`flex: none; height: 50px; border-radius: 14px; border: none; background: ${v.t.ink}; color: ${v.t.bg}; font-size: 15px; font-weight: 600`)}>عدّل البيانات والسعر</button>
 <div style={css("display: flex; justify-content: space-between")}>
 <button className="press" onClick={v.myO.del} style={css(`height: 44px; background: none; border: none; color: ${v.myO.delFg}; font-size: 14px; padding: 0`)}>{v.myO.delLabel}</button>
 <button className="press" onClick={v.closeMy} style={css(`height: 44px; background: none; border: none; color: ${v.t.mute}; font-size: 14px; padding: 0`)}>اقفل</button>

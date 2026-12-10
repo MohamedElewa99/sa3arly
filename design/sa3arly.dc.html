@@ -1114,18 +1114,24 @@ input[type=checkbox]:checked{transform:scale(1.12)}
         <p style="margin: 0; font-size: 14px; line-height: 1.8; white-space: pre-wrap">{{ myO.notes }}</p>
       </div>
     </sc-if>
-    <sc-if value="{{ myO.canTrade }}" hint-placeholder-val="{{ false }}">
-      <button class="press" onClick="{{ myO.startTrade }}" style="flex: none; height: 50px; border-radius: 14px; border: none; background: {{ t.ac }}; color: #FFFFFF; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: center; gap: 10px">
-        <svg width="18" height="18" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h12l-3-3M17 13H5l3 3" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
-        بدل: تاجر جايب عربية
+    <div style="display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px">
+      <button class="press" onClick="{{ myO.edit }}" style="height: 48px; border-radius: 13px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; white-space: nowrap; border: none; background: {{ t.ink }}; color: {{ t.bg }}; font-weight: 600">
+        <svg width="16" height="16" viewBox="0 0 18 18" aria-hidden="true"><path d="M3 5h8M14 5h1M3 13h1M7 13h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"></path><circle cx="12.5" cy="5" r="1.8" stroke="currentColor" stroke-width="1.4" fill="none"></circle><circle cx="5.5" cy="13" r="1.8" stroke="currentColor" stroke-width="1.4" fill="none"></circle></svg>
+        عدّل
       </button>
-    </sc-if>
-    <sc-if value="{{ myO.adIdle }}" hint-placeholder-val="{{ false }}">
-      <button class="press" onClick="{{ myO.writeAd }}" style="flex: none; height: 50px; border-radius: 14px; border: 1px solid {{ t.ink }}; background: none; color: {{ t.ink }}; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; gap: 10px">
-        <svg width="17" height="17" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 16l1-4L12.5 2.5l3 3L6 15z" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"></path><path d="M10.5 4.5l3 3" stroke="{{ t.ac }}" stroke-width="1.4"></path></svg>
-        اكتب إعلان للعربية دي
+      <sc-if value="{{ myO.adIdle }}" hint-placeholder-val="{{ false }}">
+      <button class="press" onClick="{{ myO.writeAd }}" aria-label="اكتب إعلان للعربية دي" style="height: 48px; border-radius: 13px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; white-space: nowrap; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.ink }}; font-weight: 500">
+        <svg width="15" height="15" viewBox="0 0 18 18" aria-hidden="true"><path d="M2 16l1-4L12.5 2.5l3 3L6 15z" stroke="currentColor" stroke-width="1.4" fill="none" stroke-linejoin="round"></path><path d="M10.5 4.5l3 3" stroke="{{ t.ac }}" stroke-width="1.4"></path></svg>
+        إعلان
       </button>
-    </sc-if>
+      </sc-if>
+      <sc-if value="{{ myO.canTrade }}" hint-placeholder-val="{{ false }}">
+      <button class="press" onClick="{{ myO.startTrade }}" aria-label="بدل: تاجر جايب عربية" style="height: 48px; border-radius: 13px; font-size: 14px; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 0 8px; white-space: nowrap; border: 1px solid {{ t.line2 }}; background: none; color: {{ t.ink }}; font-weight: 500">
+        <svg width="16" height="16" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7h12l-3-3M17 13H5l3 3" stroke="{{ t.ac }}" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+        بدل
+      </button>
+      </sc-if>
+    </div>
     <sc-if value="{{ myO.adBusy }}" hint-placeholder-val="{{ false }}">
       <p role="status" style="margin: 0; padding: 14px; border-radius: 14px; background: {{ t.soft }}; font-size: 14px; color: {{ t.mute }}; text-align: center">بنكتب الإعلان من بيانات العربية وصورها…</p>
     </sc-if>
@@ -1140,7 +1146,6 @@ input[type=checkbox]:checked{transform:scale(1.12)}
       </div>
     </sc-if>
     <sc-if value="{{ myO.hasAdErr }}" hint-placeholder-val="{{ false }}"><p role="alert" style="margin: 0; font-size: 13px; color: {{ t.warn }}; line-height: 1.7">{{ myO.adErr }}</p></sc-if>
-    <button class="press" onClick="{{ myO.edit }}" style="flex: none; height: 50px; border-radius: 14px; border: none; background: {{ t.ink }}; color: {{ t.bg }}; font-size: 15px; font-weight: 600">عدّل البيانات والسعر</button>
     <div style="display: flex; justify-content: space-between">
       <button class="press" onClick="{{ myO.del }}" style="height: 44px; background: none; border: none; color: {{ myO.delFg }}; font-size: 14px; padding: 0">{{ myO.delLabel }}</button>
       <button class="press" onClick="{{ closeMy }}" style="height: 44px; background: none; border: none; color: {{ t.mute }}; font-size: 14px; padding: 0">اقفل</button>
