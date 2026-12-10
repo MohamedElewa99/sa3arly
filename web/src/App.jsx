@@ -2296,8 +2296,13 @@ class Component extends React.Component {
         var ai = S.ai, sc = ai.score;
         var tone = function (v) { return v >= 7 ? t.ink : v >= 5 ? t.mute : t.warn; };
         var setDef = function (i, ok) { var defs = self.state.ai.defs.map(function (d, j) { return j === i ? Object.assign({}, d, { ok: d.ok === ok ? null : ok }) : d; }); self.setState({ ai: Object.assign({}, self.state.ai, { defs: defs }) }); };
-        var open = ai.defs.filter(function (d) { return d.ok == null; }).length;
+        var open = ai.defs.filter(function (d) { return d.ok == null; }).length, nd = ai.defs.length;
+        var nDefs = nd === 1 ? 'عيب واحد' : nd === 2 ? 'عيبين' : nd <= 10 ? nd + ' عيوب' : nd + ' عيب';
         return {
+          open: !!S.repOpen, expanded: S.repOpen ? 'true' : 'false', rot: S.repOpen ? 180 : 0,
+          toggle: function () { self.setState({ repOpen: !self.state.repOpen }); },
+          peek: !nd ? 'مفيش عيوب باينة في الصور' : nDefs + ' في الصور' + (open ? '، دوس وقرّر تخصم إيه' : ''),
+          peekFg: nd && open ? t.ink : t.mute,
           score: String(sc), from: 'حالتها من ' + nPics(ai.n),
           word: sc >= 8.5 ? 'ممتازة' : sc >= 7 ? 'نضيفة' : sc >= 5.5 ? 'متوسطة' : sc >= 4 ? 'محتاجة شغل' : 'تعبانة',
           areas: [['body', 'البودي'], ['interior', 'الدواخل'], ['tyres', 'الكاوتش'], ['lights', 'الفوانيس']].map(function (a) {
@@ -2619,7 +2624,7 @@ class Component extends React.Component {
 {(v.isCar) && (<>
 <div className={v.enterCls} style={css("flex: 1; min-height: 0; display: flex; flex-direction: column")}>
 <main style={css("flex: 1; min-height: 0; overflow-y: auto; padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 20px")}>
-<h1 style={css("margin: 0; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: 40px; line-height: 1.1")}>العربية</h1>
+<h1 className="vh">العربية</h1>
 <div style={css("display: flex; flex-direction: column; gap: 12px")}>
 <div style={css("display: flex; justify-content: space-between; align-items: baseline; gap: 12px")}>
 <span style={css(`font-size: 13px; color: ${v.t.mute}`)}>صور العربية</span>
@@ -2641,13 +2646,18 @@ class Component extends React.Component {
 {(v.visIdle) && (<><p style={css(`margin: 0; font-size: 12px; color: ${v.t.mute}; line-height: 1.7`)}>{v.detectTxt}</p></>)}
 {(v.hasRep) && (<>
 <section className="fu" aria-label="تقرير حالة العربية من الصور" style={css(`border: 1px solid ${v.t.line2}; border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 14px`)}>
-<div style={css("display: flex; align-items: flex-end; justify-content: space-between; gap: 12px")}>
-<div style={css("display: flex; flex-direction: column; gap: 3px; min-width: 0")}>
-<span style={css(`font-size: 12px; color: ${v.t.mute}`)}>{v.rep.from}</span>
-<span style={css("font-size: 17px; font-weight: 600")}>{v.rep.word}</span>
-</div>
-<span className="num" dir="ltr" style={css("flex: none; font-size: 46px; font-weight: 300; line-height: .9")}>{v.rep.score}<span style={css(`font-size: 15px; color: ${v.t.mute}`)}>/10</span></span>
-</div>
+<button className="press" onClick={v.rep.toggle} aria-expanded={v.rep.expanded} style={css(`width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; border: none; background: none; color: ${v.t.ink}; text-align: right`)}>
+<span style={css("display: flex; flex-direction: column; gap: 3px; min-width: 0")}>
+<span style={css("font-size: 15px; font-weight: 600")}>{v.rep.word} <span style={css(`font-size: 12px; font-weight: 400; color: ${v.t.mute}`)}>· {v.rep.from}</span></span>
+<span style={css(`font-size: 12px; color: ${v.rep.peekFg}`)}>{v.rep.peek}</span>
+</span>
+<span style={css("flex: none; display: flex; align-items: center; gap: 12px")}>
+<span className="num" dir="ltr" style={css("font-size: 30px; font-weight: 300; line-height: 1")}>{v.rep.score}<span style={css(`font-size: 13px; color: ${v.t.mute}`)}>/10</span></span>
+<svg width="12" height="8" viewBox="0 0 12 8" aria-hidden="true" style={css(`transform: rotate(${v.rep.rot}deg); transition: transform .3s cubic-bezier(.2,.8,.2,1)`)}><path d="M1 1l5 5 5-5" stroke="currentColor" strokeWidth="1.4" fill="none"></path></svg>
+</span>
+</button>
+{(v.rep.open) && (<>
+<div className="fu" style={css("display: flex; flex-direction: column; gap: 14px")}>
 <dl style={css("margin: 0; display: flex; flex-direction: column; gap: 9px")}>
 {(v.rep.areas || []).map((ar, i8) => (<React.Fragment key={i8}>
 <div style={css("display: flex; flex-direction: column; gap: 4px")}>
@@ -2684,6 +2694,8 @@ class Component extends React.Component {
 <span style={css(`font-size: 11px; color: ${v.t.mute}; line-height: 1.6`)}>ده اللي باين في الصور بس. الموتور والفتيس والشاسيه محتاجين كشف.</span>
 <button className="press" onClick={v.rep.again} style={css(`flex: none; min-height: 34px; padding: 0; border: none; background: none; color: ${v.t.ink}; font-size: 12px; text-decoration: underline; text-underline-offset: 4px`)}>افحص تاني</button>
 </div>
+</div>
+</>)}
 </section>
 </>)}
 </div>
@@ -2722,11 +2734,11 @@ class Component extends React.Component {
 {(v.isPaint) && (<>
 <div className={v.enterCls} style={css("flex: 1; min-height: 0; display: flex; flex-direction: column")}>
 <main style={css("flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 8px; display: flex; flex-direction: column; gap: 10px")}>
-<div style={css("display: flex; align-items: baseline; justify-content: space-between")}>
-<h1 style={css("margin: 0; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: 40px; line-height: 1.1")}>الدهان</h1>
-<button className="press" onClick={v.resetPaint} style={css(`min-height: 44px; background: none; border: none; color: ${v.t.mute}; font-size: 13px; padding: 0`)}>كله فابريكا</button>
+<div style={css("display: flex; align-items: flex-start; justify-content: space-between; gap: 14px")}>
+<h1 className="vh">الدهان</h1>
+<p style={css(`flex: 1; min-width: 0; margin: 0; font-size: 13px; color: ${v.t.mute}; line-height: 1.6`)}>دوس على أي جزء في الرسمة: مرة يبقى رش، ومرتين يبقى متغير، والتالتة يرجع فابريكا.</p>
+<button className="press" onClick={v.resetPaint} style={css(`flex: none; min-height: 30px; background: none; border: none; color: ${v.t.mute}; font-size: 13px; padding: 0`)}>كله فابريكا</button>
 </div>
-<p style={css(`margin: 0; font-size: 13px; color: ${v.t.mute}; line-height: 1.6`)}>دوس على أي جزء في الرسمة: مرة يبقى رش، ومرتين يبقى متغير، والتالتة يرجع فابريكا.</p>
 <svg viewBox="0 0 372 250" role="group" aria-label="رسمة العربية: دوس على أي جزء" style={css("width: 100%; max-width: 560px; height: auto; display: block; align-self: center; -webkit-tap-highlight-color: transparent")}><g stroke={v.t.edge} strokeWidth="1.1" strokeLinejoin="round"><g transform="translate(0,62)"><path className="pn" d="M34,0 L30,-13 Q30,-22 34,-25 Q76,-31 120,-34 L120,0 L112,0 A24,24 0 0 0 64,0 Z" fill={v.pnFill.fenderFR} onClick={v.pnTap.fenderFR}><title>رفرف قدام يمين</title></path><path className="pn" d="M120,0 L120,-34 L148,-55 Q151,-57 156,-57 L185,-57.5 L185,0 Z" fill={v.pnFill.doorFR} onClick={v.pnTap.doorFR}><title>باب قدام يمين</title></path><path className="pn" d="M185,0 L185,-57.5 L212,-58 Q218,-58 223,-55 L240,-46 L240,0 Z" fill={v.pnFill.doorRR} onClick={v.pnTap.doorRR}><title>باب ورا يمين</title></path><path className="pn" d="M240,0 L240,-46 L260,-37 Q292,-34 322,-33 Q330,-31 330,-22 L329,-5 Q328,0 322,0 L292,0 A24,24 0 0 0 244,0 Z" fill={v.pnFill.fenderRR} onClick={v.pnTap.fenderRR}><title>رفرف ورا يمين</title></path><path d="M127,-36 L150,-52.5 L181,-53 L181,-36 Z M189,-36 L189,-53 L212,-53.5 L233,-45 L235,-36 Z" fill={v.t.glass} stroke="none" pointer-events="none"></path><path d="M30,-17 L37,-18 L38,-23 L33,-24 Z" fill={v.t.ink} opacity=".85" pointer-events="none"></path><path d="M330,-20 L323,-21 L322,-28 L329,-28 Z" fill={v.t.ac} pointer-events="none"></path><path d="M150,-30 h9 M206,-30 h9" stroke={v.t.edge} strokeWidth="1.6" strokeLinecap="round" fill="none" pointer-events="none"></path><g pointer-events="none"><circle cx="88" cy="-3" r="19.5" fill={v.t.tire} stroke={v.t.edge} strokeWidth="1"></circle><circle cx="88" cy="-3" r="10.5" fill="none" stroke={v.t.rim} strokeWidth="1.6"></circle><circle cx="88" cy="-3" r="2.2" fill={v.t.rim}></circle></g><g pointer-events="none"><circle cx="268" cy="-3" r="19.5" fill={v.t.tire} stroke={v.t.edge} strokeWidth="1"></circle><circle cx="268" cy="-3" r="10.5" fill="none" stroke={v.t.rim} strokeWidth="1.6"></circle><circle cx="268" cy="-3" r="2.2" fill={v.t.rim}></circle></g></g><g transform="translate(0,188) scale(1,-1)"><path className="pn" d="M34,0 L30,-13 Q30,-22 34,-25 Q76,-31 120,-34 L120,0 L112,0 A24,24 0 0 0 64,0 Z" fill={v.pnFill.fenderFL} onClick={v.pnTap.fenderFL}><title>رفرف قدام شمال</title></path><path className="pn" d="M120,0 L120,-34 L148,-55 Q151,-57 156,-57 L185,-57.5 L185,0 Z" fill={v.pnFill.doorFL} onClick={v.pnTap.doorFL}><title>باب قدام شمال</title></path><path className="pn" d="M185,0 L185,-57.5 L212,-58 Q218,-58 223,-55 L240,-46 L240,0 Z" fill={v.pnFill.doorRL} onClick={v.pnTap.doorRL}><title>باب ورا شمال</title></path><path className="pn" d="M240,0 L240,-46 L260,-37 Q292,-34 322,-33 Q330,-31 330,-22 L329,-5 Q328,0 322,0 L292,0 A24,24 0 0 0 244,0 Z" fill={v.pnFill.fenderRL} onClick={v.pnTap.fenderRL}><title>رفرف ورا شمال</title></path><path d="M127,-36 L150,-52.5 L181,-53 L181,-36 Z M189,-36 L189,-53 L212,-53.5 L233,-45 L235,-36 Z" fill={v.t.glass} stroke="none" pointer-events="none"></path><path d="M30,-17 L37,-18 L38,-23 L33,-24 Z" fill={v.t.ink} opacity=".85" pointer-events="none"></path><path d="M330,-20 L323,-21 L322,-28 L329,-28 Z" fill={v.t.ac} pointer-events="none"></path><path d="M150,-30 h9 M206,-30 h9" stroke={v.t.edge} strokeWidth="1.6" strokeLinecap="round" fill="none" pointer-events="none"></path><g pointer-events="none"><circle cx="88" cy="-3" r="19.5" fill={v.t.tire} stroke={v.t.edge} strokeWidth="1"></circle><circle cx="88" cy="-3" r="10.5" fill="none" stroke={v.t.rim} strokeWidth="1.6"></circle><circle cx="88" cy="-3" r="2.2" fill={v.t.rim}></circle></g><g pointer-events="none"><circle cx="268" cy="-3" r="19.5" fill={v.t.tire} stroke={v.t.edge} strokeWidth="1"></circle><circle cx="268" cy="-3" r="10.5" fill="none" stroke={v.t.rim} strokeWidth="1.6"></circle><circle cx="268" cy="-3" r="2.2" fill={v.t.rim}></circle></g></g><path d="M46,86 L314,86 C330,88 334,105 334,125 C334,145 330,162 314,164 L46,164 C30,162 26,145 26,125 C26,105 30,88 46,86 Z" fill={v.t.body} pointer-events="none"></path><path className="pn" d="M46,86 C30,88 26,105 26,125 C26,145 30,162 46,164 C39,150 39,100 46,86 Z" fill={v.pnFill.bumperF} onClick={v.pnTap.bumperF}><title>إكصدام قدام</title></path><path className="pn" d="M46,86 L112,88 C117,105 117,145 112,162 L46,164 C39,150 39,100 46,86 Z" fill={v.pnFill.hood} onClick={v.pnTap.hood}><title>كبوت</title></path><path className="pn" d="M146,98 L224,98 C227,112 227,138 224,152 L146,152 C149,138 149,112 146,98 Z" fill={v.pnFill.roof} onClick={v.pnTap.roof}><title>سقف</title></path><path className="pn" d="M262,90 L314,86 C321,100 321,150 314,164 L262,160 C265,145 265,105 262,90 Z" fill={v.pnFill.trunk} onClick={v.pnTap.trunk}><title>شنطة</title></path><path className="pn" d="M314,86 C330,88 334,105 334,125 C334,145 330,162 314,164 C321,150 321,100 314,86 Z" fill={v.pnFill.bumperR} onClick={v.pnTap.bumperR}><title>إكصدام ورا</title></path><path d="M115,90 L143,98 C146,112 146,138 143,152 L115,160 C120,145 120,105 115,90 Z M227,98 L259,91 C262,105 262,145 259,159 L227,152 C230,138 230,112 227,98 Z" fill={v.t.glass} stroke="none" pointer-events="none"></path><path d="M122,86 l-5,-6 h9 l3,6 Z M122,164 l-5,6 h9 l3,-6 Z" fill={v.t.body} pointer-events="none"></path><path d="M31,97 l5,-6 M31,153 l5,6" stroke={v.t.ink} strokeWidth="3" strokeLinecap="round" pointer-events="none"></path><path d="M329,97 l-5,-6 M329,153 l-5,6" stroke={v.t.ac} strokeWidth="3" strokeLinecap="round" pointer-events="none"></path></g><g fill={v.t.mute} fontSize="10" textAnchor="middle" style={css("font-family: 'Alexandria', sans-serif")} pointer-events="none"><text x="353" y="38">يمين</text><text x="353" y="218">شمال</text><text x="353" y="129">ورا</text><text x="11" y="129">قدام</text></g></svg>
 <div style={css("display: flex; align-items: center; justify-content: space-between; gap: 10px")}>
 <p aria-live="polite" style={css(`margin: 0; font-size: 13px; color: ${v.t.mute}`)}>{v.paintLine}</p>
@@ -2777,8 +2789,8 @@ class Component extends React.Component {
 {(v.isMech) && (<>
 <div className={v.enterCls} style={css("flex: 1; min-height: 0; display: flex; flex-direction: column")}>
 <main style={css("flex: 1; min-height: 0; overflow-y: auto; padding: 18px 20px 8px; display: flex; flex-direction: column")}>
-<h1 style={css("margin: 0 0 4px; font-family: 'Aref Ruqaa', serif; font-weight: 700; font-size: 40px; line-height: 1.1")}>الميكانيكا</h1>
-<p style={css(`margin: 0 0 12px; font-size: 13px; color: ${v.t.mute}`)}>افتح أي بند وعلّم على الحاجة اللي محتاجة تتغير بس. {v.mechCostNote}</p>
+<h1 className="vh">الميكانيكا</h1>
+<p style={css(`margin: 0 0 12px; font-size: 13px; line-height: 1.7; color: ${v.t.mute}`)}>افتح أي بند وعلّم على الحاجة اللي محتاجة تتغير بس. {v.mechCostNote}</p>
 {(v.cats || []).map((c, i14) => (<React.Fragment key={i14}>
 <div style={css(`border-top: 1px solid ${v.t.line}; padding-top: 4px`)}>
 <button className="press" onClick={c.toggle} aria-expanded={c.expanded} style={css(`width: 100%; min-height: 54px; display: flex; align-items: center; justify-content: space-between; background: none; border: none; color: ${v.t.ink}; padding: 0`)}>
