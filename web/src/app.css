@@ -1,4 +1,6 @@
 :root{--ac:#E3232C}
+/* a screen's scrolling area scrolls; nothing in it gets squeezed on a short window (an inline flex value still wins) */
+main>*{flex-shrink:0}
 .vh{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (min-width:768px){.tour-wrap{align-items:center!important}.tour-wrap>section{border-radius:22px!important}}
 .pn{cursor:pointer;transition:fill .25s ease}
